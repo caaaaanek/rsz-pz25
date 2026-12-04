@@ -1,3 +1,15 @@
 spring:
   application:
     name: moviestore
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/moviestore}
+    username: ${SPRING_DATASOURCE_USERNAME:moviestore}
+    password: ${SPRING_DATASOURCE_PASSWORD:moviestore}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC

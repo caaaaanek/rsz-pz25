@@ -1,7 +1,8 @@
 # Приклади запитів до MovieStore API (CRUD фільмів і рецензій, помилки)
 
-Запустіть застосунок (`./mvnw spring-boot:run` або клас `MoviestoreApplication` в IDE),
-потім виконайте запити. Сховище в пам'яті — після перезапуску дані повертаються до сидера.
+Запустіть застосунок разом із PostgreSQL (`docker compose up -d --build`) або лише БД
+(`docker compose up -d postgres`) і застосунок локально (`./mvnw spring-boot:run`), потім виконайте запити.
+Дані зберігаються в PostgreSQL — після перезапуску застосунку вони лишаються.
 
 ## 1. Перелік фільмів (картки)
 
@@ -253,3 +254,17 @@ curl -i "http://localhost:8080/api/movies?minRating=abc"
 ```
 
 Очікувано: `HTTP/1.1 400`, `"message": "Некоректне значення параметра 'id'"` (або `'minRating'`).
+
+---
+
+# Перевірка даних у PostgreSQL
+
+```bash
+docker exec moviestore-postgres psql -U moviestore -d moviestore \
+  -c "SELECT id, title, release_year, genre, rating FROM movies ORDER BY id;"
+
+docker exec moviestore-postgres psql -U moviestore -d moviestore \
+  -c "SELECT id, movie_id, author, rating, title, created_at FROM reviews ORDER BY id;"
+```
+
+Створений через `POST` запис з'являється в таблиці й лишається після `docker compose down && docker compose up -d`.

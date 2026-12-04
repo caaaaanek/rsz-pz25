@@ -2,6 +2,7 @@ package com.ua.moviestore.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ua.moviestore.TestcontainersConfiguration;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.repository.ReviewRepository;
 import com.ua.moviestore.web.dto.MovieRequest;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -25,9 +27,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 class MovieStoreApiIntegrationTest {
 
     @Autowired
@@ -119,6 +121,25 @@ class MovieStoreApiIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    @Test
+    void deleteMovie_missing_returns404() throws Exception {
+        mockMvc.perform(delete("/api/movies/9999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Фільм з id=9999 не знайдено"));
+    }
+
+    @Test
+    void createMovie_isStoredInDatabase() throws Exception {
+        long id = givenMovie("Збережений", "Драма", 7.5);
+
+        assertThat(movieRepository.findById(id))
+                .hasValueSatisfying(m -> {
+                    assertThat(m.getTitle()).isEqualTo("Збережений");
+                    assertThat(m.getYear()).isEqualTo(2020);
+                    assertThat(m.getPrice()).isEqualByComparingTo("150.00");
+                });
     }
 
     @Test

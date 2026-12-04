@@ -8,10 +8,12 @@ import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class MovieServiceImpl implements MovieService {
 
     private final MovieRepository repository;
@@ -42,6 +44,7 @@ public class MovieServiceImpl implements MovieService {
     }
 
     @Override
+    @Transactional
     public MovieDetailDto create(MovieRequest request) {
         Movie movie = mapper.toDomain(request);
         movie.setId(null);
@@ -49,6 +52,7 @@ public class MovieServiceImpl implements MovieService {
     }
 
     @Override
+    @Transactional
     public MovieDetailDto update(Long id, MovieRequest request) {
         repository.findById(id).orElseThrow(() -> new MovieNotFoundException(id));
         Movie movie = mapper.toDomain(request);
@@ -57,6 +61,7 @@ public class MovieServiceImpl implements MovieService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         if (!repository.deleteById(id)) {
             throw new MovieNotFoundException(id);

@@ -21,6 +21,10 @@ public class MovieSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        // дані тепер у БД і переживають перезапуск — наповнюємо лише порожню
+        if (!repository.findAll().isEmpty()) {
+            return;
+        }
         repository.save(new Movie(null, "Тіні забутих предків", "Сергій Параджанов",
                 new BigDecimal("149.00"), 1965, 97, "/posters/tini-zabutykh-predkiv.jpg",
                 "Історія кохання Івана та Марічки в гуцульських Карпатах.", "Драма", 7.7));

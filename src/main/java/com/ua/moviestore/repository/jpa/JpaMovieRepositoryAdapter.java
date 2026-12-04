@@ -1,0 +1,56 @@
+package com.ua.moviestore.repository.jpa;
+
+import com.ua.moviestore.domain.Movie;
+import com.ua.moviestore.repository.MovieRepository;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+// адаптер: реалізує наш MovieRepository поверх Spring Data — сервіс про JPA не знає
+@Repository
+@Primary
+public class JpaMovieRepositoryAdapter implements MovieRepository {
+
+    private final MovieJpaRepository jpa;
+
+    public JpaMovieRepositoryAdapter(MovieJpaRepository jpa) {
+        this.jpa = jpa;
+    }
+
+    @Override
+    public List<Movie> findAll() {
+        return jpa.findAll(Sort.by("id"));
+    }
+
+    @Override
+    public List<Movie> findByGenre(String genre) {
+        return jpa.findByGenreIgnoreCaseOrderById(genre);
+    }
+
+    @Override
+    public Optional<Movie> findById(Long id) {
+        return jpa.findById(id);
+    }
+
+    @Override
+    public Movie save(Movie movie) {
+        return jpa.save(movie);
+    }
+
+    @Override
+    public boolean deleteById(Long id) {
+        if (!jpa.existsById(id)) {
+            return false;
+        }
+        jpa.deleteById(id);
+        return true;
+    }
+
+    @Override
+    public void deleteAll() {
+        jpa.deleteAll();
+    }
+}

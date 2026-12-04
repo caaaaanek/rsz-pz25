@@ -10,11 +10,13 @@ import com.ua.moviestore.web.dto.ReviewCardDto;
 import com.ua.moviestore.web.dto.ReviewDetailDto;
 import com.ua.moviestore.web.dto.ReviewRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository repository;
@@ -44,6 +46,7 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
+    @Transactional
     public ReviewDetailDto create(ReviewRequest request) {
         requireMovie(request.movieId());
         Review review = mapper.toDomain(request);
@@ -53,6 +56,7 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
+    @Transactional
     public ReviewDetailDto update(Long id, ReviewRequest request) {
         Review existing = repository.findById(id)
                 .orElseThrow(() -> new ReviewNotFoundException(id));
@@ -64,6 +68,7 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         if (!repository.deleteById(id)) {
             throw new ReviewNotFoundException(id);

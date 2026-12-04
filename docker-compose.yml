@@ -1,8 +1,38 @@
+# Запуск:   docker compose up -d --build
+# Зупинка:  docker compose down        (том лишається — дані зберігаються)
+# Скинути:  docker compose down -v     (видалити том разом із даними)
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: moviestore-postgres
+    environment:
+      POSTGRES_DB: moviestore
+      POSTGRES_USER: moviestore
+      POSTGRES_PASSWORD: moviestore
+    ports:
+      - "5432:5432"
+    volumes:
+      - moviestore-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moviestore -d moviestore"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   moviestore:
     build: .
-    image: moviestore:gz12
+    image: moviestore:gz21
     container_name: moviestore
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/moviestore
+      SPRING_DATASOURCE_USERNAME: moviestore
+      SPRING_DATASOURCE_PASSWORD: moviestore
     ports:
       - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  moviestore-pgdata:

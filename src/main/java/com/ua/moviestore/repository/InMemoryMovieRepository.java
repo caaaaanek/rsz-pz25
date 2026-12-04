@@ -1,6 +1,7 @@
 package com.ua.moviestore.repository;
 
 import com.ua.moviestore.domain.Movie;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -10,7 +11,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+// стара реалізація в пам'яті — лише під профілем inmemory, щоб не конфліктувати з JPA
 @Repository
+@Profile("inmemory")
 public class InMemoryMovieRepository implements MovieRepository {
 
     private final Map<Long, Movie> storage = new ConcurrentHashMap<>();

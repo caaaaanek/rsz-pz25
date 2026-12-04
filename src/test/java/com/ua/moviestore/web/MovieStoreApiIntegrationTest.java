@@ -25,9 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// наскрізний тест: увесь застосунок з реальними бінами, нічого не мокаємо.
-// Автономність: перед кожним тестом сховища очищаються, і тест сам створює потрібні дані через API
-// (сидери працюють лише для запуску застосунку, тести на їхні дані не покладаються).
+
 @SpringBootTest
 @AutoConfigureMockMvc
 class MovieStoreApiIntegrationTest {

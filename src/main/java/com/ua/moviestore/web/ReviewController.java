@@ -1,10 +1,12 @@
 package com.ua.moviestore.web;
 
 import com.ua.moviestore.service.ReviewService;
+import com.ua.moviestore.web.dto.PageDto;
 import com.ua.moviestore.web.dto.ReviewCardDto;
 import com.ua.moviestore.web.dto.ReviewDetailDto;
 import com.ua.moviestore.web.dto.ReviewRequest;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,6 +35,12 @@ public class ReviewController {
     @GetMapping
     public List<ReviewCardDto> list(@RequestParam(required = false) Long movieId) {
         return reviewService.findAll(movieId);
+    }
+
+    // ?movieId= (необов'язковий), ?page=, ?size=, ?sort=поле,asc|desc
+    @GetMapping("/page")
+    public PageDto<ReviewCardDto> page(@RequestParam(required = false) Long movieId, Pageable pageable) {
+        return reviewService.findPage(movieId, pageable);
     }
 
     @GetMapping("/{id}")

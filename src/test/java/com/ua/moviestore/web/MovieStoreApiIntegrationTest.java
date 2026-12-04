@@ -71,6 +71,119 @@ class MovieStoreApiIntegrationTest {
     }
 
     @Test
+    void page_25Movies_size10_returnsFirst10AndTotals() throws Exception {
+        for (int i = 1; i <= 25; i++) {
+            givenMovie("Фільм " + i, "Драма", 5.0);
+        }
+
+        mockMvc.perform(get("/api/movies/page").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(10))
+                .andExpect(jsonPath("$.totalElements").value(25))
+                .andExpect(jsonPath("$.totalPages").value(3));
+
+        mockMvc.perform(get("/api/movies/page").param("page", "2").param("size", "10"))
+                .andExpect(jsonPath("$.content.length()").value(5));
+    }
+
+    @Test
+    void top_readsOnlyHighRatedMoviesFromView() throws Exception {
+        givenMovie("Шедевр", "Драма", 9.5);
+        givenMovie("Межа", "Драма", 8.0);
+        givenMovie("Середній", "Драма", 7.9);
+        givenMovie("Слабкий", "Комедія", 4.0);
+
+        mockMvc.perform(get("/api/movies/top"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].title", contains("Шедевр", "Межа")));
+    }
+
+    @Test
+    void top_seesChangesInUnderlyingTable() throws Exception {
+        // VIEW не зберігає дані — це запит до movies, тож нові рядки видно одразу
+        long id = givenMovie("Ще не топ", "Драма", 7.0);
+        mockMvc.perform(get("/api/movies/top")).andExpect(jsonPath("$.totalElements").value(0));
+
+        MovieRequest better = new MovieRequest("Тепер топ", "Режисер", new BigDecimal("150.00"),
+                2020, 120, "/posters/x.jpg", "Опис", "Драма", 8.5);
+        mockMvc.perform(put("/api/movies/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(better)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/movies/top"))
+                .andExpect(jsonPath("$.content[*].title", contains("Тепер топ")));
+    }
+
+    @Test
+    void averageReviewRating_callsStoredFunction() throws Exception {
+        long movieId = givenMovie("З оцінками", "Драма", 8.0);
+        postJson("/api/reviews", new ReviewRequest(movieId, "А", 10, "Т", "Текст"));
+        postJson("/api/reviews", new ReviewRequest(movieId, "Б", 7, "Т", "Текст"));
+        postJson("/api/reviews", new ReviewRequest(movieId, "В", 8, "Т", "Текст"));
+
+        mockMvc.perform(get("/api/movies/" + movieId + "/average-review-rating"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.movieId").value(movieId))
+                .andExpect(jsonPath("$.averageReviewRating").value(8.33));
+    }
+
+    @Test
+    void averageReviewRating_withoutReviews_isNull() throws Exception {
+        long movieId = givenMovie("Без оцінок", "Драма", 8.0);
+
+        mockMvc.perform(get("/api/movies/" + movieId + "/average-review-rating"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averageReviewRating").isEmpty());
+    }
+
+    @Test
+    void reviewsPage_filtersByMovieUsingDerivedQuery() throws Exception {
+        long first = givenMovie("Перший", "Драма", 8.0);
+        long second = givenMovie("Другий", "Драма", 8.0);
+        givenReview(first, "П1");
+        givenReview(first, "П2");
+        givenReview(first, "П3");
+        givenReview(second, "Д1");
+
+        mockMvc.perform(get("/api/reviews/page")
+                        .param("movieId", String.valueOf(first)).param("size", "2").param("sort", "title,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("П3", "П2")))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        mockMvc.perform(get("/api/reviews/page"))
+                .andExpect(jsonPath("$.totalElements").value(4));
+    }
+
+    @Test
+    void createdReview_hasSameCreatedAtInPostAndGet() throws Exception {
+        long movieId = givenMovie("Фільм", "Драма", 8.0);
+        JsonNode created = givenReview(movieId, "Рецензія");
+
+        mockMvc.perform(get("/api/reviews/" + created.get("id").asLong()))
+                .andExpect(jsonPath("$.createdAt").value(created.get("createdAt").asText()));
+    }
+
+    @Test
+    void page_withEqualSortValues_pagesDoNotOverlap() throws Exception {
+        for (int i = 1; i <= 6; i++) {
+            givenMovie("Однакова ціна " + i, "Драма", 7.0);   // у всіх ціна 150.00
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int p = 0; p < 3; p++) {
+            String body = mockMvc.perform(get("/api/movies/page")
+                            .param("page", String.valueOf(p)).param("size", "2").param("sort", "price,desc"))
+                    .andReturn().getResponse().getContentAsString();
+            objectMapper.readTree(body).get("content").forEach(m -> seen.add(m.get("title").asText()));
+        }
+        // без id як другого поля сортування порядок рівних цін не визначений і сторінки могли б перетинатися
+        assertThat(seen).hasSize(6);
+    }
+
+    @Test
     void getMovies_whenEmpty_returnsEmptyList() throws Exception {
         mockMvc.perform(get("/api/movies"))
                 .andExpect(status().isOk())

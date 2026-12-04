@@ -3,6 +3,8 @@ package com.ua.moviestore.repository.jpa;
 import com.ua.moviestore.domain.Review;
 import com.ua.moviestore.repository.ReviewRepository;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
@@ -28,6 +30,11 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
     @Override
     public List<Review> findByMovieId(Long movieId) {
         return jpa.findByMovieIdOrderById(movieId);
+    }
+
+    @Override
+    public Page<Review> findPage(Long movieId, Pageable pageable) {
+        return movieId == null ? jpa.findAll(pageable) : jpa.findByMovieId(movieId, pageable);
     }
 
     @Override

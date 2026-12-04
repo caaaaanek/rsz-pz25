@@ -1,9 +1,10 @@
-# rsz-gz22 — MovieStore
+# rsz-pz23 — MovieStore
 
-Навчальний інтернет-магазин фільмів (самостійна робота до заняття 2.2 — міграції Liquibase,
-пагінація й сортування, лише backend). Продовження проєкту з Модуля 1 і заняття 2.1: фільми (`Movie`)
-і рецензії (`Review`) з повним CRUD у **PostgreSQL**. Тепер схему й стартові дані створюють
-**міграції Liquibase**, а Hibernate лише перевіряє схему (`ddl-auto: validate`).
+Навчальний інтернет-магазин фільмів (практичне заняття 2.3 — CRUD власної сутності в PostgreSQL,
+пагінація й сортування, VIEW і збережена функція; лише backend). Продовження проєкту з Модуля 1 і
+занять 2.1–2.2: фільми (`Movie`) і рецензії (`Review`) з повним CRUD у **PostgreSQL**, схема й стартові
+дані — **міграції Liquibase** (`ddl-auto: validate`). На цьому занятті додано пагінацію рецензій
+через похідний метод, SQL-view `top_rated_movies` і збережену функцію `avg_review_rating`.
 
 **Стек:** Spring Boot 3.4.13, Java 21, Maven, Spring Data JPA (Hibernate), PostgreSQL 16, Liquibase, Testcontainers.
 
@@ -13,19 +14,29 @@
 
 - `domain` — JPA-сутності `Movie`, `Review` (таблиці `movies`, `reviews`)
 - `repository` — доменні інтерфейси `MovieRepository` / `ReviewRepository`;
-  in-memory реалізації лишились під профілем `inmemory`
+  in-memory реалізації лишились у коді як ілюстрація DIP (див. примітку нижче)
 - `repository/jpa` — Spring Data репозиторії `MovieJpaRepository` / `ReviewJpaRepository`
   і адаптери `JpaMovieRepositoryAdapter` / `JpaReviewRepositoryAdapter` (`@Primary`),
   що реалізують доменні інтерфейси
 - `service` — `MovieService` / `ReviewService` + реалізації, маппери `MovieMapper` / `ReviewMapper`
+- `service/Pages` — спільне для пагінованих методів: перевірка `?sort=` і мапінг `Page<T>` → `PageDto`
 - `web` — `MovieController`, `ReviewController`; DTO `...CardDto` / `...DetailDto` (вихідні),
-  `...Request` (вхідні, без `id`, з правилами валідації), `PageDto` (сторінка переліку)
+  `...Request` (вхідні, без `id`, з правилами валідації), `PageDto` (сторінка переліку),
+  `MovieReviewRatingDto` (результат збереженої функції)
 - `web` — `GlobalExceptionHandler` (`@RestControllerAdvice`) і `ErrorResponse` — єдиний формат помилок
 - `exception` — `MovieNotFoundException`, `ReviewNotFoundException` (`404`), `InvalidSortException` (`400`)
 - `resources/db/changelog` — міграції Liquibase (див. нижче)
 
 Java-сидери (`MovieSeeder`, `ReviewSeeder`) прибрано: стартові дані тепер створює міграція,
 тож у них єдине джерело.
+
+**Про in-memory реалізації.** `InMemoryMovieRepository` / `InMemoryReviewRepository` з Модуля 1 позначено
+`@Profile("inmemory")`, щоб вони не конфліктували з JPA-адаптерами (як радить заняття 2.1). Але JPA-адаптери
+мають `@Primary` без профілю, тож навіть із `--spring.profiles.active=inmemory` Spring інжектить JPA-реалізацію
+(так само в еталоні курсу) — профіль лише створює додаткові біни. Тобто in-memory код лишився ілюстрацією
+того, що сервіс залежить від інтерфейсу, а не робочим режимом. Крім того, він спрощений: сортування сторінок
+лише за `id`, а VIEW і збережена функція є тільки в PostgreSQL (`UnsupportedOperationException`).
+Щоб профіль справді перемикав сховище, JPA-адаптерам потрібен `@Profile("!inmemory")`.
 
 ## Запуск
 
@@ -75,7 +86,8 @@ db/changelog/
     ├── 002-create-reviews.yaml       createTable reviews + FK на movies (ON DELETE CASCADE) + індекс
     ├── 003-seed-movies.yaml          20 стартових фільмів (id 1–20) + RESTART WITH 21
     ├── 004-seed-reviews.yaml         7 стартових рецензій (id 1–7) + RESTART WITH 8
-    └── 005-seed-more-movies.yaml     другий seed: ще 3 фільми (id 21–23) + RESTART WITH 24
+    ├── 005-seed-more-movies.yaml     другий seed: ще 3 фільми (id 21–23) + RESTART WITH 24
+    └── 006-top-rated-view-and-avg-function.yaml   VIEW top_rated_movies + FUNCTION avg_review_rating
 ```
 
 - **changelog** — файл (або набір файлів) зі списком змін; **changeSet** — одна атомарна зміна
@@ -111,7 +123,10 @@ docker exec moviestore-postgres psql -U moviestore -d moviestore \
 (5 rows)
 ```
 
-Перевірено: на чистій базі (`docker compose down -v` → `up`) у логах усі п'ять
+(Після заняття 2.3 у журналі ще два рядки — `006-create-top-rated-view` і
+`006-create-avg-review-rating-function`: в одному файлі можна тримати кілька changeSet'ів.)
+
+Перевірено: на чистій базі (`docker compose down -v` → `up`) у логах усі
 `ChangeSet ... ran successfully`; повторний старт не застосовує жодного (усі вже в журналі).
 
 ### Що буде, якщо змінити вже застосований changeSet
@@ -143,7 +158,7 @@ liquibase.exception.ValidationFailedException: Validation Failed:
 |---|---|---|
 | `page` | номер сторінки, **з 0** | `0` |
 | `size` | розмір сторінки (максимум 100 — `spring.data.web.pageable.max-page-size`) | `20` |
-| `sort` | `поле,asc` або `поле,desc`; можна кілька: `?sort=rating,desc&sort=title,asc` | без сортування |
+| `sort` | `поле,asc` або `поле,desc`; можна кілька: `?sort=rating,desc&sort=title,asc` | за `id` |
 
 Підтримуються й фільтри переліку: `genre`, `minRating` (застосовуються до пагінації —
 `totalElements` рахує лише відфільтровані записи).
@@ -153,6 +168,11 @@ liquibase.exception.ValidationFailedException: Validation Failed:
 (`@Query` + `Pageable`) повертає Spring-тип `Page<Movie>` → сервіс мапить його у власний вузький
 `PageDto<MovieCardDto>`. Назовні не віддаємо `Page` цілком — у нього багато службових полів.
 
+**Стабільний порядок.** Сервіс завжди додає `id` останнім полем сортування (`Pages.withStableOrder`):
+`?sort=price,desc` фактично виконується як `ORDER BY price DESC, id`, а без `?sort=` — `ORDER BY id`.
+Без цього порядок рядків з однаковими значеннями (або взагалі без `ORDER BY`) у PostgreSQL не визначений,
+і сусідні сторінки могли б повторювати одні записи й пропускати інші. Те саме — для `/top` і `/api/reviews/page`.
+
 ```bash
 curl "http://localhost:8080/api/movies/page?size=3&sort=price,desc"
 ```
@@ -161,8 +181,8 @@ curl "http://localhost:8080/api/movies/page?size=3&sort=price,desc"
 {
   "content": [
     { "id": 20, "title": "Дюна: Частина друга", "director": "Дені Вільнев", "price": 229.00, "posterUrl": "/posters/dune-part-two.jpg", "rating": 8.5 },
-    { "id": 19, "title": "Володар перснів: Повернення короля", "director": "Пітер Джексон", "price": 199.00, "posterUrl": "/posters/lotr-return-of-the-king.jpg", "rating": 9.0 },
-    { "id": 2, "title": "Інтерстеллар", "director": "Крістофер Нолан", "price": 199.00, "posterUrl": "/posters/interstellar.jpg", "rating": 8.7 }
+    { "id": 2, "title": "Інтерстеллар", "director": "Крістофер Нолан", "price": 199.00, "posterUrl": "/posters/interstellar.jpg", "rating": 8.7 },
+    { "id": 19, "title": "Володар перснів: Повернення короля", "director": "Пітер Джексон", "price": 199.00, "posterUrl": "/posters/lotr-return-of-the-king.jpg", "rating": 9.0 }
   ],
   "page": 0,
   "size": 3,
@@ -173,6 +193,67 @@ curl "http://localhost:8080/api/movies/page?size=3&sort=price,desc"
 
 Звичайний `GET /api/movies` (без пагінації) лишився як був.
 
+**`Page` vs `Slice`.** `Page<T>` знає загальну кількість елементів і сторінок — для цього Spring Data
+робить додатковий `count`-запит. `Slice<T>` його не робить і знає лише, чи є наступний зріз
+(`hasNext`) — легший для великих наборів і нескінченної прокрутки, але без `totalElements`/`totalPages`.
+Нам потрібні номери сторінок, тому `Page`.
+
+### Пагінація рецензій — похідний метод (derived query)
+
+`GET /api/reviews/page?movieId=&page=&size=&sort=` — та сама пагінація для другої сутності.
+Фільтр за фільмом зроблено **похідним методом**: Spring Data будує запит з імені методу, SQL писати
+не треба:
+
+```java
+Page<Review> findByMovieId(Long movieId, Pageable pageable);   // WHERE movie_id = ? + LIMIT/OFFSET + count
+```
+
+Без `movieId` адаптер викликає вбудований `findAll(Pageable)`. Для фільмів фільтр зроблено
+іншим способом — `@Query` (JPQL) з умовами `(:param IS NULL OR ...)`, бо там два необов'язкові
+параметри. Поля сортування рецензій: `id, rating, createdAt, author, title`.
+
+## VIEW і збережена функція
+
+Обидва об'єкти створює міграція `006` — застосунок лише викликає їх нативними запитами
+(`nativeQuery = true` — справжній SQL, а не JPQL).
+
+**VIEW `top_rated_movies`** — збережений іменований запит «фільми з рейтингом ≥ 8», який читається
+як таблиця. Даних не зберігає: кожне читання виконує запит до `movies`, тож зміни в `movies` видно
+одразу. Колонки view збігаються з колонками `movies`, тому Hibernate мапить його рядки прямо на
+сутність `Movie`, і далі працює звичайний маппер у картки.
+
+```java
+@Query(value = "SELECT * FROM top_rated_movies",
+        countQuery = "SELECT count(*) FROM top_rated_movies",   // для Page нативному запиту потрібен окремий count
+        nativeQuery = true)
+Page<Movie> findTopRated(Pageable pageable);
+```
+
+`GET /api/movies/top` — пагінація поверх view; без `?sort=` спершу найвищий рейтинг
+(`@PageableDefault(sort = "rating", direction = DESC)`). Запит нативний, тож Spring підставляє
+поле сортування в `ORDER BY` як назву колонки — дозволено лише поля, що збігаються з колонками:
+`id, title, price, rating` (напр. `year` — це колонка `release_year`, тому → `400`).
+
+**FUNCTION `avg_review_rating(movie_id)`** — іменований код у БД, що повертає середню оцінку
+рецензій фільму (округлену до 2 знаків; `NULL`, якщо рецензій немає):
+
+```sql
+CREATE OR REPLACE FUNCTION avg_review_rating(p_movie_id bigint)
+RETURNS double precision LANGUAGE sql AS $$
+  SELECT ROUND(AVG(rating)::numeric, 2)::double precision FROM reviews WHERE movie_id = p_movie_id;
+$$;
+```
+
+```java
+@Query(value = "SELECT avg_review_rating(:movieId)", nativeQuery = true)
+Double averageReviewRating(@Param("movieId") Long movieId);
+```
+
+`GET /api/movies/{id}/average-review-rating` → `{ "movieId": 1, "averageReviewRating": 9.0 }`;
+неіснуючий фільм → `404` (сервіс спершу перевіряє, що фільм є, і лише тоді викликає функцію).
+
+Обидва changeSet'и мають блок `rollback` (`dropView` / `DROP FUNCTION`) — як відкотити зміну.
+
 ## Ендпоінти
 
 | Метод | Шлях | Відповідь |
@@ -181,12 +262,15 @@ curl "http://localhost:8080/api/movies/page?size=3&sort=price,desc"
 | GET | `/api/movies?genre=Драма` | перелік, відфільтрований за жанром (`200`) |
 | GET | `/api/movies?minRating=8` | фільми з рейтингом від 8 (`200`); поєднується з `genre` |
 | GET | `/api/movies/page?page=0&size=5&sort=rating,desc` | сторінка `PageDto` (`200`); ті самі фільтри; невідоме поле `sort` → `400` |
+| GET | `/api/movies/top?page=0&size=5` | сторінка з VIEW `top_rated_movies` (рейтинг ≥ 8), за замовчуванням рейтинг ↓ |
+| GET | `/api/movies/{id}/average-review-rating` | середня оцінка рецензій зі збереженої функції (`200`); неіснуючий фільм → `404` |
 | GET | `/api/movies/{id}` | один фільм з деталями (`200`); неіснуючий id → `404` |
 | POST | `/api/movies` | створити фільм з тіла `MovieRequest` → `201 Created` |
 | PUT | `/api/movies/{id}` | оновити фільм → `200`; неіснуючий id → `404` |
 | DELETE | `/api/movies/{id}` | видалити фільм разом з його рецензіями → `204 No Content`; неіснуючий id → `404` |
 | GET | `/api/reviews` | перелік карток рецензій (`200`) |
 | GET | `/api/reviews?movieId=1` | рецензії до одного фільму (`200`) |
+| GET | `/api/reviews/page?movieId=1&page=0&size=5&sort=createdAt,desc` | сторінка рецензій (`200`); фільтр — похідний метод |
 | GET | `/api/reviews/{id}` | одна рецензія з деталями (`200`); неіснуючий id → `404` |
 | POST | `/api/reviews` | створити рецензію з `ReviewRequest` → `201`; неіснуючий фільм → `404` |
 | PUT | `/api/reviews/{id}` | оновити рецензію → `200`; неіснуюча рецензія чи фільм → `404` |
@@ -214,7 +298,7 @@ curl "http://localhost:8080/api/movies/page?size=3&sort=price,desc"
 | тіло не пройшло валідацію `@Valid` — у `details` перелік полів | `400` |
 | тіло не є коректним JSON | `400` |
 | параметр не того типу (`/api/movies/abc`, `?minRating=abc`) | `400` |
-| сортування за полем, якого немає в білому списку (`?sort=foo,asc`) | `400` |
+| сортування за полем, якого немає в білому списку (`?sort=foo,asc`; для `/top` — не колонка view) | `400` |
 
 Правила валідації:
 - `MovieRequest` — `title`, `director`, `genre` обов'язкові; `price` обов'язкова й додатна;
@@ -226,26 +310,35 @@ curl "http://localhost:8080/api/movies/page?size=3&sort=price,desc"
 > Тести запускати під **Java 21** — Mockito не працює під новішими JDK (напр. 25).
 > Потрібен запущений Docker — інтеграційні тести піднімають PostgreSQL через Testcontainers.
 >
-> У `pom.xml` для тестів вимкнено Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`) — на Rancher Desktop / Colima
-> він не може змонтувати docker-сокет. Мінус: після аварійного завершення (`kill -9`) тестові контейнери
-> треба прибрати вручну. Профіль Maven `colima` вмикається автоматично, якщо є `~/.colima/default/docker.sock`,
-> і вказує Testcontainers на сокет Colima (`DOCKER_HOST`); на Docker Desktop він не активується.
+> У `pom.xml` для тестів вимкнено Ryuk (`TESTCONTAINERS_RYUK_DISABLED=true`), як радить курс: на Rancher
+> Desktop Ryuk не може змонтувати docker-сокет. Мінус: після аварійного завершення (`kill -9`) тестові
+> контейнери треба прибрати вручну.
+>
+> Профіль Maven `colima` вмикається автоматично, якщо є `~/.colima/default/docker.sock` (на Docker Desktop
+> він не активується). Colima не створює `/var/run/docker.sock`, тож профіль задає Testcontainers дві змінні:
+> `DOCKER_HOST` — де шукати Docker, і `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock` — який шлях
+> до сокета монтувати в службові контейнери (шлях усередині VM Colima). З нею Ryuk на Colima працює
+> (перевірено), але вимкнений для сумісності з Rancher.
 
 ```bash
 JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw test
 ```
 
-75 тестів трьох рівнів піраміди. Порядок класів і методів випадковий
+97 тестів трьох рівнів піраміди. Порядок класів і методів випадковий
 (`src/test/resources/junit-platform.properties`) — тести не залежать один від одного.
 
 **Модульні (Mockito, без Spring)** — репозиторії замокано, маппер справжній:
 - `MovieServiceImplTest` — перелік без фільтрів, фільтр за жанром (через репозиторій),
   за мінімальним рейтингом (фільми без рейтингу відкидаються, межа включно), обидва фільтри разом;
   `findPage` мапить вміст і метадані сторінки, порожній жанр не передається як фільтр,
+  до сортування додається `id` (без `?sort=` — сортування за `id`, явний `id` не дублюється),
   невідоме поле сортування → `InvalidSortException` без звернення до репозиторію;
+  `findTopRated` мапить рядки view у картки, сортування за полем, що не є колонкою view → `InvalidSortException`;
+  `averageReviewRating` повертає результат функції, для неіснуючого фільму — `404` без виклику функції;
   `findById` / `update` / `delete` для неіснуючого id кидають `MovieNotFoundException`
   (і `update` нічого не зберігає); `create` повертає id від репозиторію; `update` бере id зі шляху.
-- `ReviewServiceImplTest` — фільтр за фільмом; `create` ставить `createdAt`;
+- `ReviewServiceImplTest` — фільтр за фільмом; `findPage` передає `movieId` і мапить сторінку,
+  невідоме поле сортування → `InvalidSortException`; `create` ставить `createdAt` з точністю до мікросекунд;
   `update` зберігає id і початковий `createdAt`; `create` / `update` до неіснуючого фільму →
   `MovieNotFoundException` без збереження; неіснуюча рецензія → `ReviewNotFoundException`.
 - `MapperTest` — `toDomain` не встановлює `id` (і `createdAt`), `toCard` містить лише поля картки.
@@ -256,21 +349,34 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw test
   `400` для невалідного тіла (перелік у `details`, сервіс не викликається), некоректного JSON
   і параметра не того типу;
 - `/page`: `?page=&size=&sort=` збираються в `Pageable` (перевірено через `ArgumentCaptor`),
-  без параметрів — сторінка 0 розміром 20; `PageDto` з метаданими в JSON; невідоме поле сортування → `400`.
+  без параметрів — сторінка 0 розміром 20; `PageDto` з метаданими в JSON; невідоме поле сортування → `400`;
+- `/top`: без `?sort=` — `rating,desc` (`@PageableDefault`), явний `?sort=` його перекриває;
+  `/{id}/average-review-rating` — JSON результату і `404`; `/api/reviews/page` збирає `movieId` і `Pageable`.
 
 **Інтеграційні (`@SpringBootTest`, нічого не мокаємо) проти справжнього PostgreSQL**:
 - БД — контейнер `postgres:16-alpine` з Testcontainers (`TestcontainersConfiguration`, `@ServiceConnection`
   сам прокидає url/user/password у datasource); підключається через `@Import`. Контейнер статичний —
   один на весь прогін, хоча тестові класи піднімають різні контексти Spring. Схему й дані в ньому
   створюють ті самі міграції Liquibase, що й у застосунку.
-- `LiquibaseMigrationIntegrationTest` — усі п'ять changeSet'ів у журналі `databasechangelog` у правильному
-  порядку; зовнішній ключ `fk_reviews_movie` має `ON DELETE CASCADE`; лічильник id зсунуто за seed-дані.
+- Чому `@ServiceConnection`, а не базовий клас `AbstractIntegrationTest` зі `static PostgreSQLContainer` +
+  `@DynamicPropertySource` (як у підказці): результат той самий — один спільний контейнер, параметри
+  підключення прокидаються в datasource. `@ServiceConnection` (Spring Boot 3.1+) робить це без ручного
+  переліку властивостей, і саме його вимагав крок 8 заняття 2.1; тестові класи нічого не успадковують,
+  лише `@Import(TestcontainersConfiguration.class)`.
+- `LiquibaseMigrationIntegrationTest` — усі сім changeSet'ів у журналі `databasechangelog` у правильному
+  порядку; зовнішній ключ `fk_reviews_movie` має `ON DELETE CASCADE`; view і функція існують у БД;
+  лічильник id зсунуто за seed-дані.
 - `MovieStoreApiIntegrationTest` — автономний: `@BeforeEach` очищає обидві таблиці (`deleteAll()`),
   кожен тест сам створює свої дані через API:
   - повний цикл фільму створити → прочитати → оновити → видалити → `404`; створений фільм справді лежить у БД;
   - фільтри `genre` + `minRating`; рецензії за `movieId`;
-  - пагінація: потрібна сторінка в правильному порядку сортування й правильні `totalElements` / `totalPages`;
-    фільтри застосовуються до пагінації; невідоме поле сортування → `400`;
+  - пагінація: 25 фільмів і `size=10` → 10 у вмісті, `totalElements=25`, `totalPages=3`, на 3-й сторінці 5;
+    потрібна сторінка в правильному порядку сортування; фільтри застосовуються до пагінації;
+    невідоме поле сортування → `400`;
+  - VIEW: `/top` віддає лише фільми з рейтингом ≥ 8 (межа включно), за рейтингом ↓; після `PUT`
+    з вищим рейтингом фільм одразу з'являється у view;
+  - FUNCTION: середнє з трьох рецензій (10, 7, 8) = `8.33`; без рецензій — `null`;
+  - пагінація рецензій за `movieId` (похідний метод): сторінка, сортування, `totalElements` / `totalPages`;
   - видалення фільму видаляє і його рецензії (каскад у БД); видалення неіснуючого → `404`;
   - рецензія: `createdAt` не змінюється після `PUT`; до неіснуючого фільму → `404` і нічого не створено;
   - невалідні фільм / рецензія → `400` через реальну валідацію.

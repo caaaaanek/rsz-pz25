@@ -15,6 +15,10 @@ public interface MovieRepository {
 
     Page<Movie> findPage(String genre, Double minRating, Pageable pageable);
 
+    Page<Movie> findTopRated(Pageable pageable);
+
+    Double averageReviewRating(Long movieId);
+
     Optional<Movie> findById(Long id);
 
     Movie save(Movie movie);

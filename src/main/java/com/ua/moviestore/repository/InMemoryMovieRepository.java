@@ -49,6 +49,16 @@ public class InMemoryMovieRepository implements MovieRepository {
     }
 
     @Override
+    public Page<Movie> findTopRated(Pageable pageable) {
+        return findPage(null, 8.0, pageable);
+    }
+
+    @Override
+    public Double averageReviewRating(Long movieId) {
+        throw new UnsupportedOperationException("збережена функція є лише в PostgreSQL");
+    }
+
+    @Override
     public Optional<Movie> findById(Long id) {
         return Optional.ofNullable(storage.get(id));
     }

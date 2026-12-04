@@ -8,6 +8,7 @@ import com.ua.moviestore.service.mapper.MovieMapper;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.MovieReviewRatingDto;
 import com.ua.moviestore.web.dto.PageDto;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -94,9 +95,10 @@ class MovieServiceImplTest {
     @Test
     void findPage_mapsContentAndPageMetadata() {
         Pageable pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "price"));
-        when(repository.findPage(null, null, pageable)).thenReturn(new PageImpl<>(
+        Pageable stable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "price").and(Sort.by("id")));
+        when(repository.findPage(null, null, stable)).thenReturn(new PageImpl<>(
                 List.of(movie(3L, "Третій", "Драма", 7.0), movie(4L, "Четвертий", "Драма", 8.0)),
-                pageable, 5));
+                stable, 5));
 
         PageDto<MovieCardDto> page = service.findPage(null, null, pageable);
 
@@ -109,12 +111,32 @@ class MovieServiceImplTest {
 
     @Test
     void findPage_blankGenre_isPassedAsNoFilter() {
-        Pageable pageable = PageRequest.of(0, 20);
-        when(repository.findPage(null, 8.0, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+        Pageable byId = PageRequest.of(0, 20, Sort.by("id"));
+        when(repository.findPage(null, 8.0, byId)).thenReturn(new PageImpl<>(List.of(), byId, 0));
 
-        service.findPage("  ", 8.0, pageable);
+        service.findPage("  ", 8.0, PageRequest.of(0, 20));
 
-        verify(repository).findPage(null, 8.0, pageable);
+        verify(repository).findPage(null, 8.0, byId);
+    }
+
+    @Test
+    void findPage_withoutSort_ordersById() {
+        Pageable byId = PageRequest.of(0, 5, Sort.by("id"));
+        when(repository.findPage(null, null, byId)).thenReturn(new PageImpl<>(List.of(), byId, 0));
+
+        service.findPage(null, null, PageRequest.of(0, 5));
+
+        verify(repository).findPage(null, null, byId);
+    }
+
+    @Test
+    void findPage_keepsExplicitIdSortAsIs() {
+        Pageable byIdDesc = PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "id"));
+        when(repository.findPage(null, null, byIdDesc)).thenReturn(new PageImpl<>(List.of(), byIdDesc, 0));
+
+        service.findPage(null, null, byIdDesc);
+
+        verify(repository).findPage(null, null, byIdDesc);
     }
 
     @Test
@@ -125,6 +147,50 @@ class MovieServiceImplTest {
                 .isInstanceOf(InvalidSortException.class)
                 .hasMessage("Неможливо сортувати за полем 'foo'");
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    void findTopRated_mapsViewRowsToCards() {
+        Pageable pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "rating"));
+        Pageable stable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "rating").and(Sort.by("id")));
+        when(repository.findTopRated(stable)).thenReturn(new PageImpl<>(
+                List.of(movie(9L, "Втеча з Шоушенка", "Драма", 9.3), movie(8L, "Хрещений батько", "Кримінал", 9.2)),
+                stable, 16));
+
+        PageDto<MovieCardDto> page = service.findTopRated(pageable);
+
+        assertThat(page.content()).extracting(MovieCardDto::rating).containsExactly(9.3, 9.2);
+        assertThat(page.totalElements()).isEqualTo(16);
+        assertThat(page.totalPages()).isEqualTo(8);
+    }
+
+    @Test
+    void findTopRated_sortByNonColumnProperty_throws() {
+        // запит до VIEW нативний: year зберігається в колонці release_year, тож сортувати за ним не можна
+        Pageable pageable = PageRequest.of(0, 20, Sort.by("year"));
+
+        assertThatThrownBy(() -> service.findTopRated(pageable))
+                .isInstanceOf(InvalidSortException.class);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void averageReviewRating_returnsFunctionResult() {
+        when(repository.findById(1L)).thenReturn(Optional.of(movie(1L, "Тіні", "Драма", 7.7)));
+        when(repository.averageReviewRating(1L)).thenReturn(9.0);
+
+        MovieReviewRatingDto result = service.averageReviewRating(1L);
+
+        assertThat(result).isEqualTo(new MovieReviewRatingDto(1L, 9.0));
+    }
+
+    @Test
+    void averageReviewRating_missingMovie_throwsWithoutCallingFunction() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.averageReviewRating(999L))
+                .isInstanceOf(MovieNotFoundException.class);
+        verify(repository, never()).averageReviewRating(any());
     }
 
     @Test

@@ -4,9 +4,12 @@ import com.ua.moviestore.service.MovieService;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.MovieReviewRatingDto;
 import com.ua.moviestore.web.dto.PageDto;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,6 +47,18 @@ public class MovieController {
                                       @RequestParam(required = false) Double minRating,
                                       Pageable pageable) {
         return movieService.findPage(genre, minRating, pageable);
+    }
+
+    // сторінка з VIEW top_rated_movies (rating >= 8); за замовчуванням — найвищий рейтинг спершу
+    @GetMapping("/top")
+    public PageDto<MovieCardDto> top(@PageableDefault(sort = "rating", direction = Sort.Direction.DESC)
+                                     Pageable pageable) {
+        return movieService.findTopRated(pageable);
+    }
+
+    @GetMapping("/{id}/average-review-rating")
+    public MovieReviewRatingDto averageReviewRating(@PathVariable Long id) {
+        return movieService.averageReviewRating(id);
     }
 
     @GetMapping("/{id}")

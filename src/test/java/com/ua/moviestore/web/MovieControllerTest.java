@@ -7,6 +7,7 @@ import com.ua.moviestore.service.MovieService;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.MovieReviewRatingDto;
 import com.ua.moviestore.web.dto.PageDto;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -60,6 +61,53 @@ class MovieControllerTest {
 
     private String json(Object body) throws Exception {
         return objectMapper.writeValueAsString(body);
+    }
+
+    @Test
+    void top_withoutSort_defaultsToRatingDesc() throws Exception {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(movieService.findTopRated(pageable.capture())).thenReturn(new PageDto<>(
+                List.of(new MovieCardDto(9L, "Втеча з Шоушенка", "Френк Дарабонт",
+                        new BigDecimal("159.00"), "/posters/shawshank.jpg", 9.3)),
+                0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/movies/top"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].rating").value(9.3))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "rating"));
+    }
+
+    @Test
+    void top_explicitSort_overridesDefault() throws Exception {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(movieService.findTopRated(pageable.capture())).thenReturn(new PageDto<>(List.of(), 1, 5, 0, 0));
+
+        mockMvc.perform(get("/api/movies/top").param("page", "1").param("size", "5").param("sort", "price,asc"))
+                .andExpect(status().isOk());
+
+        assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "price"));
+    }
+
+    @Test
+    void averageReviewRating_returnsDto() throws Exception {
+        when(movieService.averageReviewRating(1L)).thenReturn(new MovieReviewRatingDto(1L, 9.0));
+
+        mockMvc.perform(get("/api/movies/1/average-review-rating"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.movieId").value(1))
+                .andExpect(jsonPath("$.averageReviewRating").value(9.0));
+    }
+
+    @Test
+    void averageReviewRating_missingMovie_returns404() throws Exception {
+        when(movieService.averageReviewRating(999L)).thenThrow(new MovieNotFoundException(999L));
+
+        mockMvc.perform(get("/api/movies/999/average-review-rating"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 
     @Test

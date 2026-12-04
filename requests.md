@@ -1,4 +1,4 @@
-# Приклади запитів до MovieStore API (CRUD фільмів і рецензій, пагінація, помилки)
+# Приклади запитів до MovieStore API (CRUD, пагінація, VIEW і функція, помилки)
 
 Запустіть застосунок разом із PostgreSQL (`docker compose up -d --build`) або лише БД
 (`docker compose up -d postgres`) і застосунок локально (`./mvnw spring-boot:run`), потім виконайте запити.
@@ -49,6 +49,21 @@ curl "http://localhost:8080/api/movies/page?genre=Драма&minRating=8&sort=ra
 Очікувано: `200 OK`, об'єкт `PageDto`:
 `{ content: [картки], page, size, totalElements, totalPages }`.
 Без параметрів — сторінка `0` розміром `20`; `size` більший за 100 обрізається до 100.
+
+Дві різні сторінки на стартових даних (23 фільми, `size=5` → 5 сторінок):
+
+```bash
+curl "http://localhost:8080/api/movies/page?page=0&size=5&sort=price,desc"
+# content: Дюна: Частина друга (229), Інтерстеллар (199), Володар перснів (199), Початок (189), Темний лицар (189)
+# page: 0, size: 5, totalElements: 23, totalPages: 5
+
+curl "http://localhost:8080/api/movies/page?page=1&size=5&sort=price,desc"
+# content: Матриця (179), Паразити (179), Хрещений батько (169), Кримінальне чтиво (169), Будинок «Слово» (169)
+# page: 1, totalElements і totalPages ті самі
+```
+
+Фільми з однаковою ціною йдуть за `id` — сервіс завжди додає `id` останнім полем сортування,
+тож сторінки не перетинаються й нічого не пропускають.
 
 ## 2c. Сортування за невідомим полем → 400
 
@@ -307,4 +322,67 @@ docker exec moviestore-postgres psql -U moviestore -d moviestore \
   -c "SELECT id, author, filename, orderexecuted, md5sum FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-Очікувано: 5 рядків — `001-create-movies` … `005-seed-more-movies` з контрольними сумами.
+Очікувано: 7 рядків — `001-create-movies` … `005-seed-more-movies`, `006-create-top-rated-view`,
+`006-create-avg-review-rating-function` з контрольними сумами.
+
+---
+
+# VIEW і збережена функція
+
+## 24. Топ фільмів із VIEW `top_rated_movies` (пагінація поверх view)
+
+```bash
+curl "http://localhost:8080/api/movies/top?size=5"            # сторінка 0, рейтинг ↓ (за замовчуванням)
+curl "http://localhost:8080/api/movies/top?page=1&size=5"     # наступна сторінка
+curl "http://localhost:8080/api/movies/top?size=3&sort=price,asc"
+```
+
+Очікувано: `200 OK`, `PageDto` лише з фільмами з `rating >= 8` (на стартових даних — 16, тобто
+4 сторінки по 5). Сторінка 0: Втеча з Шоушенка (9.3), Хрещений батько (9.2), Темний лицар (9.0),
+Володар перснів (9.0), Кримінальне чтиво (8.9) — за рівного рейтингу порядок за `id`.
+
+Сортування лише за `id, title, price, rating` (колонки view); інакше `400`:
+
+```bash
+curl -i "http://localhost:8080/api/movies/top?sort=year,asc"   # 400
+```
+
+Той самий view напряму в БД:
+
+```bash
+docker exec moviestore-postgres psql -U moviestore -d moviestore \
+  -c "SELECT id, title, rating FROM top_rated_movies ORDER BY rating DESC LIMIT 5;"
+```
+
+## 25. Середня оцінка рецензій — збережена функція `avg_review_rating`
+
+```bash
+curl http://localhost:8080/api/movies/1/average-review-rating
+# {"movieId":1,"averageReviewRating":9.0}     (рецензії з оцінками 10 і 8)
+
+curl http://localhost:8080/api/movies/4/average-review-rating
+# {"movieId":4,"averageReviewRating":null}    (рецензій немає)
+
+curl -i http://localhost:8080/api/movies/999/average-review-rating
+# 404 — фільм не знайдено
+```
+
+Та сама функція напряму в БД:
+
+```bash
+docker exec moviestore-postgres psql -U moviestore -d moviestore -c "SELECT avg_review_rating(1);"
+```
+
+# Пагінація рецензій
+
+## 26. Сторінка рецензій (фільтр — похідний метод `findByMovieId`)
+
+```bash
+curl "http://localhost:8080/api/reviews/page?size=3&sort=createdAt,desc"
+# 3 найновіші рецензії; totalElements: 7, totalPages: 3
+
+curl "http://localhost:8080/api/reviews/page?movieId=1&sort=rating,desc"
+# рецензії до фільму 1: Олена К. (10), Андрій М. (8); totalElements: 2
+```
+
+Поля сортування: `id, rating, createdAt, author, title`; інакше `400`.

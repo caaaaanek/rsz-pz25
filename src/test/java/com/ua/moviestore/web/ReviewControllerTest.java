@@ -4,12 +4,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.exception.ReviewNotFoundException;
 import com.ua.moviestore.service.ReviewService;
+import com.ua.moviestore.web.dto.PageDto;
 import com.ua.moviestore.web.dto.ReviewCardDto;
 import com.ua.moviestore.web.dto.ReviewDetailDto;
 import com.ua.moviestore.web.dto.ReviewRequest;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -17,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItems;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -54,6 +59,22 @@ class ReviewControllerTest {
 
     private String json(Object body) throws Exception {
         return objectMapper.writeValueAsString(body);
+    }
+
+    @Test
+    void page_bindsMovieIdAndPageable() throws Exception {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(reviewService.findPage(eq(1L), pageable.capture())).thenReturn(new PageDto<>(
+                List.of(new ReviewCardDto(1L, 1L, "Олена К.", 10, "Поезія на екрані")), 0, 1, 2, 2));
+
+        mockMvc.perform(get("/api/reviews/page")
+                        .param("movieId", "1").param("size", "1").param("sort", "rating,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].author").value("Олена К."))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(1);
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "rating"));
     }
 
     @Test

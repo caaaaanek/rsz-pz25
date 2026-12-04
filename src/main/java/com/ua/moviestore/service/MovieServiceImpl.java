@@ -1,15 +1,14 @@
 package com.ua.moviestore.service;
 
 import com.ua.moviestore.domain.Movie;
-import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.service.mapper.MovieMapper;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.MovieReviewRatingDto;
 import com.ua.moviestore.web.dto.PageDto;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +22,9 @@ public class MovieServiceImpl implements MovieService {
 
     private static final Set<String> SORTABLE = Set.of(
             "id", "title", "director", "price", "year", "durationMinutes", "genre", "rating");
+
+    // запит до VIEW нативний — сортувати можна лише за полями, що збігаються з назвами колонок
+    private static final Set<String> TOP_SORTABLE = Set.of("id", "title", "price", "rating");
 
     private final MovieRepository repository;
     private final MovieMapper mapper;
@@ -46,16 +48,22 @@ public class MovieServiceImpl implements MovieService {
 
     @Override
     public PageDto<MovieCardDto> findPage(String genre, Double minRating, Pageable pageable) {
-        pageable.getSort().forEach(order -> {
-            if (!SORTABLE.contains(order.getProperty())) {
-                throw new InvalidSortException(order.getProperty());
-            }
-        });
+        Pages.requireSortable(pageable, SORTABLE);
         String genreFilter = (genre == null || genre.isBlank()) ? null : genre;
-        Page<Movie> page = repository.findPage(genreFilter, minRating, pageable);
-        List<MovieCardDto> content = page.getContent().stream().map(mapper::toCard).toList();
-        return new PageDto<>(content, page.getNumber(), page.getSize(),
-                page.getTotalElements(), page.getTotalPages());
+        return Pages.toDto(repository.findPage(genreFilter, minRating, Pages.withStableOrder(pageable)),
+                mapper::toCard);
+    }
+
+    @Override
+    public PageDto<MovieCardDto> findTopRated(Pageable pageable) {
+        Pages.requireSortable(pageable, TOP_SORTABLE);
+        return Pages.toDto(repository.findTopRated(Pages.withStableOrder(pageable)), mapper::toCard);
+    }
+
+    @Override
+    public MovieReviewRatingDto averageReviewRating(Long id) {
+        repository.findById(id).orElseThrow(() -> new MovieNotFoundException(id));
+        return new MovieReviewRatingDto(id, repository.averageReviewRating(id));
     }
 
     @Override

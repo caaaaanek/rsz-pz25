@@ -38,6 +38,16 @@ public class JpaMovieRepositoryAdapter implements MovieRepository {
     }
 
     @Override
+    public Page<Movie> findTopRated(Pageable pageable) {
+        return jpa.findTopRated(pageable);
+    }
+
+    @Override
+    public Double averageReviewRating(Long movieId) {
+        return jpa.averageReviewRating(movieId);
+    }
+
+    @Override
     public Optional<Movie> findById(Long id) {
         return jpa.findById(id);
     }

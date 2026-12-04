@@ -25,7 +25,8 @@ class LiquibaseMigrationIntegrationTest {
 
         assertThat(ids).containsExactly(
                 "001-create-movies", "002-create-reviews", "003-seed-movies",
-                "004-seed-reviews", "005-seed-more-movies");
+                "004-seed-reviews", "005-seed-more-movies",
+                "006-create-top-rated-view", "006-create-avg-review-rating-function");
     }
 
     @Test
@@ -37,6 +38,17 @@ class LiquibaseMigrationIntegrationTest {
                 """, String.class);
 
         assertThat(deleteRule).isEqualTo("CASCADE");
+    }
+
+    @Test
+    void viewAndFunctionExistInDatabase() {
+        Integer views = jdbc.queryForObject(
+                "SELECT count(*) FROM information_schema.views WHERE table_name = 'top_rated_movies'", Integer.class);
+        Integer functions = jdbc.queryForObject(
+                "SELECT count(*) FROM information_schema.routines WHERE routine_name = 'avg_review_rating'", Integer.class);
+
+        assertThat(views).isEqualTo(1);
+        assertThat(functions).isEqualTo(1);
     }
 
     @Test

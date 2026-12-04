@@ -1,0 +1,39 @@
+# VIEW — збережений іменований запит, який читається як таблиця;
+# FUNCTION — іменований код у БД, що повертає значення. Обидва створює міграція, застосунок лише викликає
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-top-rated-view
+      author: canek
+      changes:
+        # ті самі колонки, що й у movies — тож рядки view читаються як сутності Movie
+        - createView:
+            viewName: top_rated_movies
+            replaceIfExists: true
+            selectQuery: >
+              SELECT id, title, director, price, release_year, duration_minutes,
+                     poster_url, description, genre, rating
+              FROM movies
+              WHERE rating >= 8
+      rollback:
+        - dropView:
+            viewName: top_rated_movies
+
+  - changeSet:
+      id: 006-create-avg-review-rating-function
+      author: canek
+      changes:
+        - createProcedure:
+            dbms: postgresql
+            procedureName: avg_review_rating
+            procedureBody: |
+              CREATE OR REPLACE FUNCTION avg_review_rating(p_movie_id bigint)
+              RETURNS double precision
+              LANGUAGE sql
+              AS $$
+                SELECT ROUND(AVG(rating)::numeric, 2)::double precision
+                FROM reviews
+                WHERE movie_id = p_movie_id;
+              $$;
+      rollback:
+        - sql:
+            sql: "DROP FUNCTION IF EXISTS avg_review_rating(bigint)"

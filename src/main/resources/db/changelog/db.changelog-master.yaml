@@ -9,3 +9,5 @@ databaseChangeLog:
       file: db/changelog/changes/004-seed-reviews.yaml
   - include:
       file: db/changelog/changes/005-seed-more-movies.yaml
+  - include:
+      file: db/changelog/changes/006-top-rated-view-and-avg-function.yaml

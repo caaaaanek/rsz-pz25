@@ -22,4 +22,14 @@ public interface MovieJpaRepository extends JpaRepository<Movie, Long> {
     Page<Movie> findPage(@Param("genre") String genre,
                          @Param("minRating") Double minRating,
                          Pageable pageable);
+
+    // нативний SQL до VIEW; для Page потрібен окремий countQuery, ORDER BY додає Pageable
+    @Query(value = "SELECT * FROM top_rated_movies",
+            countQuery = "SELECT count(*) FROM top_rated_movies",
+            nativeQuery = true)
+    Page<Movie> findTopRated(Pageable pageable);
+
+    // виклик збереженої функції — звичайний нативний SELECT
+    @Query(value = "SELECT avg_review_rating(:movieId)", nativeQuery = true)
+    Double averageReviewRating(@Param("movieId") Long movieId);
 }

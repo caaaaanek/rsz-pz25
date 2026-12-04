@@ -2,6 +2,7 @@ package com.ua.moviestore.service;
 
 import com.ua.moviestore.domain.Movie;
 import com.ua.moviestore.domain.Review;
+import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.exception.ReviewNotFoundException;
 import com.ua.moviestore.repository.MovieRepository;
@@ -9,10 +10,16 @@ import com.ua.moviestore.repository.ReviewRepository;
 import com.ua.moviestore.service.mapper.ReviewMapper;
 import com.ua.moviestore.web.dto.ReviewCardDto;
 import com.ua.moviestore.web.dto.ReviewDetailDto;
+import com.ua.moviestore.web.dto.PageDto;
 import com.ua.moviestore.web.dto.ReviewRequest;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ReviewServiceImplTest {
@@ -66,6 +74,29 @@ class ReviewServiceImplTest {
     }
 
     @Test
+    void findPage_passesMovieIdAndMapsPage() {
+        Pageable pageable = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable stable = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id")));
+        when(repository.findPage(1L, stable)).thenReturn(new PageImpl<>(List.of(review(2L, 1L)), stable, 2));
+
+        PageDto<ReviewCardDto> page = service.findPage(1L, pageable);
+
+        assertThat(page.content()).extracting(ReviewCardDto::id).containsExactly(2L);
+        assertThat(page.totalElements()).isEqualTo(2);
+        assertThat(page.totalPages()).isEqualTo(2);
+    }
+
+    @Test
+    void findPage_unknownSortProperty_throws() {
+        Pageable pageable = PageRequest.of(0, 20, Sort.by("text"));
+
+        assertThatThrownBy(() -> service.findPage(null, pageable))
+                .isInstanceOf(InvalidSortException.class)
+                .hasMessage("Неможливо сортувати за полем 'text'");
+        verifyNoInteractions(repository);
+    }
+
+    @Test
     void findById_returnsDetail() {
         when(repository.findById(1L)).thenReturn(Optional.of(review(1L, 1L)));
 
@@ -93,13 +124,14 @@ class ReviewServiceImplTest {
             r.setId(6L);
             return r;
         });
-        LocalDateTime before = LocalDateTime.now();
+        LocalDateTime before = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 
         ReviewDetailDto created = service.create(request(4L));
 
         assertThat(created.id()).isEqualTo(6L);
         assertThat(created.movieId()).isEqualTo(4L);
         assertThat(created.createdAt()).isAfterOrEqualTo(before).isBeforeOrEqualTo(LocalDateTime.now());
+        assertThat(created.createdAt().getNano() % 1_000).isZero();   // точність — мікросекунди, як у PostgreSQL
     }
 
     @Test

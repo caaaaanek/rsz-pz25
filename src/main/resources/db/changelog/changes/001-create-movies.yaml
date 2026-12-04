@@ -1,0 +1,51 @@
+# Таблиця movies — точно під JPA-сутність Movie (Hibernate лише перевіряє її: ddl-auto=validate)
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-movies
+      author: canek
+      changes:
+        - createTable:
+            tableName: movies
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: director
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: price
+                  type: numeric(10, 2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: release_year
+                  type: integer
+              - column:
+                  name: duration_minutes
+                  type: integer
+              - column:
+                  name: poster_url
+                  type: varchar(255)
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: genre
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rating
+                  type: double precision

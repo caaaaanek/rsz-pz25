@@ -1,0 +1,59 @@
+# Таблиця reviews + зовнішній ключ на movies: при видаленні фільму його рецензії видаляє сама БД
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-reviews
+      author: canek
+      changes:
+        - createTable:
+            tableName: reviews
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: movie_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: author
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rating
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: review_text
+                  type: varchar(4000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp(6)
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_reviews_movie
+            baseTableName: reviews
+            baseColumnNames: movie_id
+            referencedTableName: movies
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            indexName: idx_reviews_movie_id
+            tableName: reviews
+            columns:
+              - column:
+                  name: movie_id

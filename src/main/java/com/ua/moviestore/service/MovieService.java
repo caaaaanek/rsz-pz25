@@ -3,12 +3,16 @@ package com.ua.moviestore.service;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.PageDto;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
 public interface MovieService {
 
     List<MovieCardDto> findAll(String genre, Double minRating);
+
+    PageDto<MovieCardDto> findPage(String genre, Double minRating, Pageable pageable);
 
     MovieDetailDto findById(Long id);
 

@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -121,6 +122,61 @@ class MovieStoreApiIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    @Test
+    void page_returnsRequestedPageSortedWithMetadata() throws Exception {
+        givenMovie("Рейтинг 6", "Драма", 6.0);
+        givenMovie("Рейтинг 9", "Драма", 9.0);
+        givenMovie("Рейтинг 7", "Комедія", 7.0);
+        givenMovie("Рейтинг 8", "Драма", 8.0);
+        givenMovie("Рейтинг 5", "Комедія", 5.0);
+
+        mockMvc.perform(get("/api/movies/page")
+                        .param("page", "0").param("size", "2").param("sort", "rating,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Рейтинг 9", "Рейтинг 8")))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.totalPages").value(3));
+
+        mockMvc.perform(get("/api/movies/page")
+                        .param("page", "2").param("size", "2").param("sort", "rating,desc"))
+                .andExpect(jsonPath("$.content[*].title", contains("Рейтинг 5")));
+    }
+
+    @Test
+    void page_appliesFiltersBeforePaging() throws Exception {
+        givenMovie("Драма 9", "Драма", 9.0);
+        givenMovie("Драма 6", "Драма", 6.0);
+        givenMovie("Драма 8", "Драма", 8.0);
+        givenMovie("Комедія 9", "Комедія", 9.0);
+
+        mockMvc.perform(get("/api/movies/page")
+                        .param("genre", "драма").param("minRating", "8").param("sort", "rating,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].title", contains("Драма 8", "Драма 9")));
+    }
+
+    @Test
+    void page_unknownSortProperty_returns400() throws Exception {
+        mockMvc.perform(get("/api/movies/page").param("sort", "foo,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Неможливо сортувати за полем 'foo'"));
+    }
+
+    @Test
+    void deleteMovie_alsoDeletesItsReviews() throws Exception {
+        long movieId = givenMovie("З рецензіями", "Драма", 8.0);
+        long reviewId = givenReview(movieId, "Рецензія").get("id").asLong();
+
+        mockMvc.perform(delete("/api/movies/" + movieId))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/reviews/" + reviewId))
+                .andExpect(status().isNotFound());
     }
 
     @Test

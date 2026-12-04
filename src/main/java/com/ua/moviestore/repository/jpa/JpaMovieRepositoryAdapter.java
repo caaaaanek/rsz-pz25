@@ -3,6 +3,8 @@ package com.ua.moviestore.repository.jpa;
 import com.ua.moviestore.domain.Movie;
 import com.ua.moviestore.repository.MovieRepository;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
@@ -28,6 +30,11 @@ public class JpaMovieRepositoryAdapter implements MovieRepository {
     @Override
     public List<Movie> findByGenre(String genre) {
         return jpa.findByGenreIgnoreCaseOrderById(genre);
+    }
+
+    @Override
+    public Page<Movie> findPage(String genre, Double minRating, Pageable pageable) {
+        return jpa.findPage(genre, minRating, pageable);
     }
 
     @Override

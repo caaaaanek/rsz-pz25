@@ -1,0 +1,79 @@
+# Стартові рецензії до фільмів із 003-seed-movies
+databaseChangeLog:
+  - changeSet:
+      id: 004-seed-reviews
+      author: canek
+      changes:
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 1}
+              - column: {name: movie_id, valueNumeric: 1}
+              - column: {name: author, value: "Олена К."}
+              - column: {name: rating, valueNumeric: 10}
+              - column: {name: title, value: "Поезія на екрані"}
+              - column: {name: review_text, value: "Кожен кадр — як картина, а музика тримає до останньої хвилини."}
+              - column: {name: created_at, valueDate: "2026-10-02T18:30:00"}
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 2}
+              - column: {name: movie_id, valueNumeric: 1}
+              - column: {name: author, value: "Андрій М."}
+              - column: {name: rating, valueNumeric: 8}
+              - column: {name: title, value: "Класика, яку варто знати"}
+              - column: {name: review_text, value: "Не найлегший для перегляду фільм, але дуже атмосферний."}
+              - column: {name: created_at, valueDate: "2026-10-05T21:10:00"}
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 3}
+              - column: {name: movie_id, valueNumeric: 2}
+              - column: {name: author, value: "Ірина Т."}
+              - column: {name: rating, valueNumeric: 9}
+              - column: {name: title, value: "Космос і почуття"}
+              - column: {name: review_text, value: "Наукова частина вражає, а сцена з повідомленнями — найсильніша."}
+              - column: {name: created_at, valueDate: "2026-10-12T20:00:00"}
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 4}
+              - column: {name: movie_id, valueNumeric: 3}
+              - column: {name: author, value: "Максим Д."}
+              - column: {name: rating, valueNumeric: 9}
+              - column: {name: title, value: "Смішно й тепло"}
+              - column: {name: review_text, value: "Чудова комедія про стосунки матері й сина, багато впізнаваних моментів."}
+              - column: {name: created_at, valueDate: "2026-11-01T19:45:00"}
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 5}
+              - column: {name: movie_id, valueNumeric: 5}
+              - column: {name: author, value: "Софія Л."}
+              - column: {name: rating, valueNumeric: 8}
+              - column: {name: title, value: "Напружено до кінця"}
+              - column: {name: review_text, value: "Сильна головна роль і неймовірна атмосфера Маланки."}
+              - column: {name: created_at, valueDate: "2026-11-20T22:15:00"}
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 6}
+              - column: {name: movie_id, valueNumeric: 7}
+              - column: {name: author, value: "Богдан Р."}
+              - column: {name: rating, valueNumeric: 10}
+              - column: {name: title, value: "Найкращий Джокер"}
+              - column: {name: review_text, value: "Гра Гіта Леджера тримає весь фільм, а напруга не відпускає."}
+              - column: {name: created_at, valueDate: "2026-11-22T20:30:00"}
+        - insert:
+            tableName: reviews
+            columns:
+              - column: {name: id, valueNumeric: 7}
+              - column: {name: movie_id, valueNumeric: 14}
+              - column: {name: author, value: "Наталія В."}
+              - column: {name: rating, valueNumeric: 10}
+              - column: {name: title, value: "Важко, але необхідно"}
+              - column: {name: review_text, value: "Фільм, який має побачити кожен, щоб пам'ятати."}
+              - column: {name: created_at, valueDate: "2026-11-25T19:00:00"}
+        # id задано явно — зсуваємо лічильник, щоб перший POST не отримав зайнятий id
+        - sql:
+            sql: "ALTER TABLE reviews ALTER COLUMN id RESTART WITH 8"

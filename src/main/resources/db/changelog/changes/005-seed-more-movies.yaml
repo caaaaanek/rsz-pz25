@@ -1,0 +1,48 @@
+# Другий seed-changeSet: ще 3 фільми. Застосовані changeSet'и не редагуємо — лише додаємо нові
+databaseChangeLog:
+  - changeSet:
+      id: 005-seed-more-movies
+      author: canek
+      changes:
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 21}
+              - column: {name: title, value: "Будинок «Слово»: Нескінченний роман"}
+              - column: {name: director, value: "Тарас Томенко"}
+              - column: {name: price, valueNumeric: 169.00}
+              - column: {name: release_year, valueNumeric: 2021}
+              - column: {name: duration_minutes, valueNumeric: 125}
+              - column: {name: poster_url, value: "/posters/budynok-slovo.jpg"}
+              - column: {name: description, value: "Історія письменників, яких заселили в харківський будинок «Слово»."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 7.9}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 22}
+              - column: {name: title, value: "Ла-Ла Ленд"}
+              - column: {name: director, value: "Даміен Шазелл"}
+              - column: {name: price, valueNumeric: 149.00}
+              - column: {name: release_year, valueNumeric: 2016}
+              - column: {name: duration_minutes, valueNumeric: 128}
+              - column: {name: poster_url, value: "/posters/la-la-land.jpg"}
+              - column: {name: description, value: "Джазовий піаніст і акторка закохуються, переслідуючи свої мрії в Лос-Анджелесі."}
+              - column: {name: genre, value: "Мюзикл"}
+              - column: {name: rating, valueNumeric: 8.0}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 23}
+              - column: {name: title, value: "Атлантида"}
+              - column: {name: director, value: "Валентин Васянович"}
+              - column: {name: price, valueNumeric: 129.00}
+              - column: {name: release_year, valueNumeric: 2019}
+              - column: {name: duration_minutes, valueNumeric: 106}
+              - column: {name: poster_url, value: "/posters/atlantis.jpg"}
+              - column: {name: description, value: "Схід України після війни: колишній військовий шукає сенс у зруйнованому світі."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 6.9}
+        # id задано явно — зсуваємо лічильник, щоб перший POST не отримав зайнятий id
+        - sql:
+            sql: "ALTER TABLE movies ALTER COLUMN id RESTART WITH 24"

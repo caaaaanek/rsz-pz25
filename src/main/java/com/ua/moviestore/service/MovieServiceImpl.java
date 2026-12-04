@@ -1,20 +1,28 @@
 package com.ua.moviestore.service;
 
 import com.ua.moviestore.domain.Movie;
+import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.service.mapper.MovieMapper;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.PageDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
 public class MovieServiceImpl implements MovieService {
+
+    private static final Set<String> SORTABLE = Set.of(
+            "id", "title", "director", "price", "year", "durationMinutes", "genre", "rating");
 
     private final MovieRepository repository;
     private final MovieMapper mapper;
@@ -34,6 +42,20 @@ public class MovieServiceImpl implements MovieService {
                         || (m.getRating() != null && m.getRating() >= minRating))
                 .map(mapper::toCard)
                 .toList();
+    }
+
+    @Override
+    public PageDto<MovieCardDto> findPage(String genre, Double minRating, Pageable pageable) {
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE.contains(order.getProperty())) {
+                throw new InvalidSortException(order.getProperty());
+            }
+        });
+        String genreFilter = (genre == null || genre.isBlank()) ? null : genre;
+        Page<Movie> page = repository.findPage(genreFilter, minRating, pageable);
+        List<MovieCardDto> content = page.getContent().stream().map(mapper::toCard).toList();
+        return new PageDto<>(content, page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages());
     }
 
     @Override

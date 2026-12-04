@@ -5,11 +5,17 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/moviestore}
     username: ${SPRING_DATASOURCE_USERNAME:moviestore}
     password: ${SPRING_DATASOURCE_PASSWORD:moviestore}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
+  data:
+    web:
+      pageable:
+        max-page-size: 100

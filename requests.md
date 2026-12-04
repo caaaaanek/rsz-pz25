@@ -1,8 +1,9 @@
-# Приклади запитів до MovieStore API (CRUD фільмів і рецензій, помилки)
+# Приклади запитів до MovieStore API (CRUD фільмів і рецензій, пагінація, помилки)
 
 Запустіть застосунок разом із PostgreSQL (`docker compose up -d --build`) або лише БД
 (`docker compose up -d postgres`) і застосунок локально (`./mvnw spring-boot:run`), потім виконайте запити.
-Дані зберігаються в PostgreSQL — після перезапуску застосунку вони лишаються.
+Дані зберігаються в PostgreSQL — після перезапуску застосунку вони лишаються. Схему й стартові дані
+(23 фільми, 7 рецензій) на чистій базі створюють міграції Liquibase.
 
 ## 1. Перелік фільмів (картки)
 
@@ -31,6 +32,31 @@ curl "http://localhost:8080/api/movies?genre=Бойовик&minRating=8"
 ```
 
 Очікувано: `200 OK`, лише фільми з `rating >= 8` (і заданого жанру, якщо він вказаний).
+
+## 2b. Пагінація і сортування (`/api/movies/page`)
+
+```bash
+# перша сторінка по 5, найдорожчі спершу
+curl "http://localhost:8080/api/movies/page?page=0&size=5&sort=price,desc"
+
+# друга сторінка (page рахується з 0); сортування за кількома полями
+curl "http://localhost:8080/api/movies/page?page=1&size=5&sort=rating,desc&sort=title,asc"
+
+# фільтри + пагінація
+curl "http://localhost:8080/api/movies/page?genre=Драма&minRating=8&sort=rating,desc"
+```
+
+Очікувано: `200 OK`, об'єкт `PageDto`:
+`{ content: [картки], page, size, totalElements, totalPages }`.
+Без параметрів — сторінка `0` розміром `20`; `size` більший за 100 обрізається до 100.
+
+## 2c. Сортування за невідомим полем → 400
+
+```bash
+curl -i "http://localhost:8080/api/movies/page?sort=foo,asc"
+```
+
+Очікувано: `HTTP/1.1 400`, `"message": "Неможливо сортувати за полем 'foo'"`.
 
 ## 3. Один фільм з деталями
 
@@ -89,7 +115,12 @@ curl -i -X PUT http://localhost:8080/api/movies/999 \
 curl -i -X DELETE http://localhost:8080/api/movies/2
 ```
 
-Очікувано: `HTTP/1.1 204` (без тіла).
+Очікувано: `HTTP/1.1 204` (без тіла). Рецензії цього фільму видаляються разом із ним
+(зовнішній ключ `ON DELETE CASCADE`):
+
+```bash
+curl "http://localhost:8080/api/reviews?movieId=2"   # []
+```
 
 ## 9. Видалити неіснуючий фільм → 404
 
@@ -268,3 +299,12 @@ docker exec moviestore-postgres psql -U moviestore -d moviestore \
 ```
 
 Створений через `POST` запис з'являється в таблиці й лишається після `docker compose down && docker compose up -d`.
+
+## Журнал міграцій Liquibase
+
+```bash
+docker exec moviestore-postgres psql -U moviestore -d moviestore \
+  -c "SELECT id, author, filename, orderexecuted, md5sum FROM databasechangelog ORDER BY orderexecuted;"
+```
+
+Очікувано: 5 рядків — `001-create-movies` … `005-seed-more-movies` з контрольними сумами.

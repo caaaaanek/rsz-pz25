@@ -1,5 +1,6 @@
 package com.ua.moviestore.web;
 
+import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.exception.ReviewNotFoundException;
 import com.ua.moviestore.web.dto.ErrorResponse;
@@ -40,6 +41,13 @@ public class GlobalExceptionHandler {
     public ErrorResponse handleUnreadable(HttpMessageNotReadableException ex) {
         return new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request",
                 "Некоректне тіло запиту");
+    }
+
+    // ?sort= за полем, якого немає в білому списку сервісу
+    @ExceptionHandler(InvalidSortException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleInvalidSort(InvalidSortException ex) {
+        return new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", ex.getMessage());
     }
 
     // параметр не того типу, напр. /api/movies/abc або ?minRating=abc

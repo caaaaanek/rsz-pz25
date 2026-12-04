@@ -1,14 +1,19 @@
 package com.ua.moviestore.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.service.MovieService;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.PageDto;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -16,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItems;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -77,6 +83,53 @@ class MovieControllerTest {
         mockMvc.perform(get("/api/movies").param("genre", "Бойовик").param("minRating", "8"))
                 .andExpect(status().isOk());
         verify(movieService).findAll("Бойовик", 8.0);
+    }
+
+    @Test
+    void page_bindsPageableFromQueryParams() throws Exception {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(movieService.findPage(eq("Драма"), eq(8.0), pageable.capture())).thenReturn(new PageDto<>(
+                List.of(new MovieCardDto(9L, "Втеча з Шоушенка", "Френк Дарабонт",
+                        new BigDecimal("159.00"), "/posters/shawshank.jpg", 9.3)),
+                1, 2, 3, 2));
+
+        mockMvc.perform(get("/api/movies/page")
+                        .param("genre", "Драма").param("minRating", "8")
+                        .param("page", "1").param("size", "2").param("sort", "price,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("Втеча з Шоушенка"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(2);
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "price"));
+    }
+
+    @Test
+    void page_withoutParams_usesDefaultPage0Size20() throws Exception {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(movieService.findPage(eq(null), eq(null), pageable.capture()))
+                .thenReturn(new PageDto<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/movies/page"))
+                .andExpect(status().isOk());
+
+        assertThat(pageable.getValue().getPageNumber()).isZero();
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
+    }
+
+    @Test
+    void page_invalidSort_returns400() throws Exception {
+        when(movieService.findPage(eq(null), eq(null), any(Pageable.class)))
+                .thenThrow(new InvalidSortException("foo"));
+
+        mockMvc.perform(get("/api/movies/page").param("sort", "foo,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Неможливо сортувати за полем 'foo'"));
     }
 
     @Test

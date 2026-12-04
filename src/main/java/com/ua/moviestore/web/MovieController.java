@@ -4,7 +4,9 @@ import com.ua.moviestore.service.MovieService;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.PageDto;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,6 +36,14 @@ public class MovieController {
     public List<MovieCardDto> list(@RequestParam(required = false) String genre,
                                    @RequestParam(required = false) Double minRating) {
         return movieService.findAll(genre, minRating);
+    }
+
+    // ?page= (з 0), ?size= (типово 20, максимум 100), ?sort=поле,asc|desc
+    @GetMapping("/page")
+    public PageDto<MovieCardDto> page(@RequestParam(required = false) String genre,
+                                      @RequestParam(required = false) Double minRating,
+                                      Pageable pageable) {
+        return movieService.findPage(genre, minRating, pageable);
     }
 
     @GetMapping("/{id}")

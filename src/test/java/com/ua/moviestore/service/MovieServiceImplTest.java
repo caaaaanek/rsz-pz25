@@ -1,14 +1,20 @@
 package com.ua.moviestore.service;
 
 import com.ua.moviestore.domain.Movie;
+import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.service.mapper.MovieMapper;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieDetailDto;
 import com.ua.moviestore.web.dto.MovieRequest;
+import com.ua.moviestore.web.dto.PageDto;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -17,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -82,6 +89,42 @@ class MovieServiceImplTest {
         List<MovieCardDto> cards = service.findAll("Бойовик", 8.0);
 
         assertThat(cards).extracting(MovieCardDto::title).containsExactly("Матриця");
+    }
+
+    @Test
+    void findPage_mapsContentAndPageMetadata() {
+        Pageable pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "price"));
+        when(repository.findPage(null, null, pageable)).thenReturn(new PageImpl<>(
+                List.of(movie(3L, "Третій", "Драма", 7.0), movie(4L, "Четвертий", "Драма", 8.0)),
+                pageable, 5));
+
+        PageDto<MovieCardDto> page = service.findPage(null, null, pageable);
+
+        assertThat(page.content()).extracting(MovieCardDto::title).containsExactly("Третій", "Четвертий");
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.size()).isEqualTo(2);
+        assertThat(page.totalElements()).isEqualTo(5);
+        assertThat(page.totalPages()).isEqualTo(3);
+    }
+
+    @Test
+    void findPage_blankGenre_isPassedAsNoFilter() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(repository.findPage(null, 8.0, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        service.findPage("  ", 8.0, pageable);
+
+        verify(repository).findPage(null, 8.0, pageable);
+    }
+
+    @Test
+    void findPage_unknownSortProperty_throwsWithoutQuery() {
+        Pageable pageable = PageRequest.of(0, 20, Sort.by("foo"));
+
+        assertThatThrownBy(() -> service.findPage(null, null, pageable))
+                .isInstanceOf(InvalidSortException.class)
+                .hasMessage("Неможливо сортувати за полем 'foo'");
+        verifyNoInteractions(repository);
     }
 
     @Test

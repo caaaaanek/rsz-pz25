@@ -21,7 +21,7 @@ services:
 
   moviestore:
     build: .
-    image: moviestore:gz21
+    image: moviestore:gz22
     container_name: moviestore
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/moviestore

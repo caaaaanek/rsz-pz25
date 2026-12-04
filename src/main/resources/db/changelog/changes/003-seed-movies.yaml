@@ -1,0 +1,269 @@
+# Стартові 20 фільмів (тестовий датасет; більше за розмір сторінки — щоб пагінація була помітна)
+databaseChangeLog:
+  - changeSet:
+      id: 003-seed-movies
+      author: canek
+      changes:
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 1}
+              - column: {name: title, value: "Тіні забутих предків"}
+              - column: {name: director, value: "Сергій Параджанов"}
+              - column: {name: price, valueNumeric: 149.00}
+              - column: {name: release_year, valueNumeric: 1965}
+              - column: {name: duration_minutes, valueNumeric: 97}
+              - column: {name: poster_url, value: "/posters/tini-zabutykh-predkiv.jpg"}
+              - column: {name: description, value: "Історія кохання Івана та Марічки в гуцульських Карпатах."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 7.7}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 2}
+              - column: {name: title, value: "Інтерстеллар"}
+              - column: {name: director, value: "Крістофер Нолан"}
+              - column: {name: price, valueNumeric: 199.00}
+              - column: {name: release_year, valueNumeric: 2014}
+              - column: {name: duration_minutes, valueNumeric: 169}
+              - column: {name: poster_url, value: "/posters/interstellar.jpg"}
+              - column: {name: description, value: "Група дослідників вирушає крізь червоточину в пошуках нового дому для людства."}
+              - column: {name: genre, value: "Наукова фантастика"}
+              - column: {name: rating, valueNumeric: 8.7}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 3}
+              - column: {name: title, value: "Мої думки тихі"}
+              - column: {name: director, value: "Антоніо Лукіч"}
+              - column: {name: price, valueNumeric: 129.00}
+              - column: {name: release_year, valueNumeric: 2019}
+              - column: {name: duration_minutes, valueNumeric: 104}
+              - column: {name: poster_url, value: "/posters/moi-dumky-tykhi.jpg"}
+              - column: {name: description, value: "Звукорежисер вирушає в експедицію Закарпаттям разом зі своєю мамою."}
+              - column: {name: genre, value: "Комедія"}
+              - column: {name: rating, valueNumeric: 7.6}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 4}
+              - column: {name: title, value: "Матриця"}
+              - column: {name: director, value: "Лана та Ліллі Вачовські"}
+              - column: {name: price, valueNumeric: 179.00}
+              - column: {name: release_year, valueNumeric: 1999}
+              - column: {name: duration_minutes, valueNumeric: 136}
+              - column: {name: poster_url, value: "/posters/matrix.jpg"}
+              - column: {name: description, value: "Хакер Нео дізнається, що світ навколо — симуляція."}
+              - column: {name: genre, value: "Бойовик"}
+              - column: {name: rating, valueNumeric: 8.7}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 5}
+              - column: {name: title, value: "Памфір"}
+              - column: {name: director, value: "Дмитро Сухолиткий-Собчук"}
+              - column: {name: price, valueNumeric: 159.00}
+              - column: {name: release_year, valueNumeric: 2022}
+              - column: {name: duration_minutes, valueNumeric: 102}
+              - column: {name: poster_url, value: "/posters/pamfir.jpg"}
+              - column: {name: description, value: "Чоловік повертається додому на Буковину напередодні Маланки й змушений рятувати родину."}
+              - column: {name: genre, value: "Трилер"}
+              - column: {name: rating, valueNumeric: 7.4}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 6}
+              - column: {name: title, value: "Початок"}
+              - column: {name: director, value: "Крістофер Нолан"}
+              - column: {name: price, valueNumeric: 189.00}
+              - column: {name: release_year, valueNumeric: 2010}
+              - column: {name: duration_minutes, valueNumeric: 148}
+              - column: {name: poster_url, value: "/posters/inception.jpg"}
+              - column: {name: description, value: "Злодій, що краде ідеї зі снів, отримує завдання навпаки — вкласти ідею."}
+              - column: {name: genre, value: "Наукова фантастика"}
+              - column: {name: rating, valueNumeric: 8.8}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 7}
+              - column: {name: title, value: "Темний лицар"}
+              - column: {name: director, value: "Крістофер Нолан"}
+              - column: {name: price, valueNumeric: 189.00}
+              - column: {name: release_year, valueNumeric: 2008}
+              - column: {name: duration_minutes, valueNumeric: 152}
+              - column: {name: poster_url, value: "/posters/dark-knight.jpg"}
+              - column: {name: description, value: "Бетмен протистоїть Джокеру, який хоче занурити Ґотем у хаос."}
+              - column: {name: genre, value: "Бойовик"}
+              - column: {name: rating, valueNumeric: 9.0}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 8}
+              - column: {name: title, value: "Хрещений батько"}
+              - column: {name: director, value: "Френсіс Форд Коппола"}
+              - column: {name: price, valueNumeric: 169.00}
+              - column: {name: release_year, valueNumeric: 1972}
+              - column: {name: duration_minutes, valueNumeric: 175}
+              - column: {name: poster_url, value: "/posters/godfather.jpg"}
+              - column: {name: description, value: "Сага про мафіозну родину Корлеоне та передачу влади від батька до сина."}
+              - column: {name: genre, value: "Кримінал"}
+              - column: {name: rating, valueNumeric: 9.2}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 9}
+              - column: {name: title, value: "Втеча з Шоушенка"}
+              - column: {name: director, value: "Френк Дарабонт"}
+              - column: {name: price, valueNumeric: 159.00}
+              - column: {name: release_year, valueNumeric: 1994}
+              - column: {name: duration_minutes, valueNumeric: 142}
+              - column: {name: poster_url, value: "/posters/shawshank.jpg"}
+              - column: {name: description, value: "Банкір, засуджений за вбивство, якого не скоював, роками готує втечу."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 9.3}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 10}
+              - column: {name: title, value: "Кримінальне чтиво"}
+              - column: {name: director, value: "Квентін Тарантіно"}
+              - column: {name: price, valueNumeric: 169.00}
+              - column: {name: release_year, valueNumeric: 1994}
+              - column: {name: duration_minutes, valueNumeric: 154}
+              - column: {name: poster_url, value: "/posters/pulp-fiction.jpg"}
+              - column: {name: description, value: "Кілька переплетених історій із життя лос-анджелеського криміналу."}
+              - column: {name: genre, value: "Кримінал"}
+              - column: {name: rating, valueNumeric: 8.9}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 11}
+              - column: {name: title, value: "Паразити"}
+              - column: {name: director, value: "Пон Джун Хо"}
+              - column: {name: price, valueNumeric: 179.00}
+              - column: {name: release_year, valueNumeric: 2019}
+              - column: {name: duration_minutes, valueNumeric: 132}
+              - column: {name: poster_url, value: "/posters/parasite.jpg"}
+              - column: {name: description, value: "Бідна родина хитрістю влаштовується працювати в дім багатіїв."}
+              - column: {name: genre, value: "Трилер"}
+              - column: {name: rating, valueNumeric: 8.5}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 12}
+              - column: {name: title, value: "Земля"}
+              - column: {name: director, value: "Олександр Довженко"}
+              - column: {name: price, valueNumeric: 99.00}
+              - column: {name: release_year, valueNumeric: 1930}
+              - column: {name: duration_minutes, valueNumeric: 75}
+              - column: {name: poster_url, value: "/posters/zemlia.jpg"}
+              - column: {name: description, value: "Поетична історія українського села на зламі епох."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 7.4}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 13}
+              - column: {name: title, value: "Плем'я"}
+              - column: {name: director, value: "Мирослав Слабошпицький"}
+              - column: {name: price, valueNumeric: 119.00}
+              - column: {name: release_year, valueNumeric: 2014}
+              - column: {name: duration_minutes, valueNumeric: 132}
+              - column: {name: poster_url, value: "/posters/plemia.jpg"}
+              - column: {name: description, value: "Життя інтернату для глухих, показане мовою жестів без перекладу."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 7.1}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 14}
+              - column: {name: title, value: "20 днів у Маріуполі"}
+              - column: {name: director, value: "Мстислав Чернов"}
+              - column: {name: price, valueNumeric: 139.00}
+              - column: {name: release_year, valueNumeric: 2023}
+              - column: {name: duration_minutes, valueNumeric: 95}
+              - column: {name: poster_url, value: "/posters/20-days-in-mariupol.jpg"}
+              - column: {name: description, value: "Хроніка перших днів облоги Маріуполя очима журналістів AP."}
+              - column: {name: genre, value: "Документальний"}
+              - column: {name: rating, valueNumeric: 8.6}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 15}
+              - column: {name: title, value: "Віднесені привидами"}
+              - column: {name: director, value: "Хаяо Міядзакі"}
+              - column: {name: price, valueNumeric: 149.00}
+              - column: {name: release_year, valueNumeric: 2001}
+              - column: {name: duration_minutes, valueNumeric: 125}
+              - column: {name: poster_url, value: "/posters/spirited-away.jpg"}
+              - column: {name: description, value: "Дівчинка Тіхіро потрапляє у світ духів і шукає спосіб урятувати батьків."}
+              - column: {name: genre, value: "Анімація"}
+              - column: {name: rating, valueNumeric: 8.6}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 16}
+              - column: {name: title, value: "Одержимість"}
+              - column: {name: director, value: "Даміен Шазелл"}
+              - column: {name: price, valueNumeric: 139.00}
+              - column: {name: release_year, valueNumeric: 2014}
+              - column: {name: duration_minutes, valueNumeric: 106}
+              - column: {name: poster_url, value: "/posters/whiplash.jpg"}
+              - column: {name: description, value: "Молодий барабанщик і жорсткий викладач, що вимагає неможливого."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 8.5}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 17}
+              - column: {name: title, value: "Форрест Ґамп"}
+              - column: {name: director, value: "Роберт Земекіс"}
+              - column: {name: price, valueNumeric: 149.00}
+              - column: {name: release_year, valueNumeric: 1994}
+              - column: {name: duration_minutes, valueNumeric: 142}
+              - column: {name: poster_url, value: "/posters/forrest-gump.jpg"}
+              - column: {name: description, value: "Життя простодушного чоловіка, який опиняється в центрі історичних подій."}
+              - column: {name: genre, value: "Драма"}
+              - column: {name: rating, valueNumeric: 8.8}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 18}
+              - column: {name: title, value: "Бійцівський клуб"}
+              - column: {name: director, value: "Девід Фінчер"}
+              - column: {name: price, valueNumeric: 159.00}
+              - column: {name: release_year, valueNumeric: 1999}
+              - column: {name: duration_minutes, valueNumeric: 139}
+              - column: {name: poster_url, value: "/posters/fight-club.jpg"}
+              - column: {name: description, value: "Офісний працівник і харизматичний незнайомець засновують підпільний клуб."}
+              - column: {name: genre, value: "Трилер"}
+              - column: {name: rating, valueNumeric: 8.8}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 19}
+              - column: {name: title, value: "Володар перснів: Повернення короля"}
+              - column: {name: director, value: "Пітер Джексон"}
+              - column: {name: price, valueNumeric: 199.00}
+              - column: {name: release_year, valueNumeric: 2003}
+              - column: {name: duration_minutes, valueNumeric: 201}
+              - column: {name: poster_url, value: "/posters/lotr-return-of-the-king.jpg"}
+              - column: {name: description, value: "Фінальна битва за Середзем'я і шлях Фродо до Фатальної гори."}
+              - column: {name: genre, value: "Фентезі"}
+              - column: {name: rating, valueNumeric: 9.0}
+        - insert:
+            tableName: movies
+            columns:
+              - column: {name: id, valueNumeric: 20}
+              - column: {name: title, value: "Дюна: Частина друга"}
+              - column: {name: director, value: "Дені Вільнев"}
+              - column: {name: price, valueNumeric: 229.00}
+              - column: {name: release_year, valueNumeric: 2024}
+              - column: {name: duration_minutes, valueNumeric: 166}
+              - column: {name: poster_url, value: "/posters/dune-part-two.jpg"}
+              - column: {name: description, value: "Пол Атрід об'єднується з фрименами, щоб помститися за родину."}
+              - column: {name: genre, value: "Наукова фантастика"}
+              - column: {name: rating, valueNumeric: 8.5}
+        # id задано явно — зсуваємо лічильник, щоб перший POST не отримав зайнятий id
+        - sql:
+            sql: "ALTER TABLE movies ALTER COLUMN id RESTART WITH 21"

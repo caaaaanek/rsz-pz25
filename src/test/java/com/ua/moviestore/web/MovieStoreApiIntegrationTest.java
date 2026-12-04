@@ -3,6 +3,7 @@ package com.ua.moviestore.web;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ua.moviestore.TestcontainersConfiguration;
+import com.ua.moviestore.repository.CommentRepository;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.repository.ReviewRepository;
 import com.ua.moviestore.web.dto.MovieRequest;
@@ -45,10 +46,21 @@ class MovieStoreApiIntegrationTest {
     @Autowired
     private ReviewRepository reviewRepository;
 
+    @Autowired
+    private CommentRepository commentRepository;
+
     @BeforeEach
     void clearState() {
         reviewRepository.deleteAll();
         movieRepository.deleteAll();
+        commentRepository.deleteAll();
+    }
+
+    private long givenMovie(String title, String director, String genre, String description, double rating)
+            throws Exception {
+        MovieRequest request = new MovieRequest(title, director, new BigDecimal("150.00"),
+                2020, 120, "/posters/x.jpg", description, genre, rating);
+        return postJson("/api/movies", request).get("id").asLong();
     }
 
     private JsonNode postJson(String url, Object body) throws Exception {
@@ -156,6 +168,77 @@ class MovieStoreApiIntegrationTest {
 
         mockMvc.perform(get("/api/reviews/page"))
                 .andExpect(jsonPath("$.totalElements").value(4));
+    }
+
+    @Test
+    void search_findsByWordAndRanksTitleAboveDescription() throws Exception {
+        givenMovie("Інший фільм", "Режисер", "Драма", "Тут слово космос лише в описі", 7.0);
+        givenMovie("Космос і зорі", "Режисер", "Драма", "Опис без ключового слова", 7.0);
+        givenMovie("Про море", "Режисер", "Драма", "Нічого спільного", 7.0);
+
+        mockMvc.perform(get("/api/movies/search").param("q", "КОСМОС"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].title", contains("Космос і зорі", "Інший фільм")));
+    }
+
+    @Test
+    void search_matchesAllWordsAcrossTitleDirectorAndGenre() throws Exception {
+        givenMovie("Початок", "Крістофер Нолан", "Наукова фантастика", "Сни всередині снів", 8.8);
+        givenMovie("Дюна", "Дені Вільнев", "Наукова фантастика", "Пустельна планета", 8.5);
+
+        // plainto_tsquery поєднує слова через AND: обидва мають бути в документі
+        mockMvc.perform(get("/api/movies/search").param("q", "нолан фантастика"))
+                .andExpect(jsonPath("$[*].title", contains("Початок")));
+        mockMvc.perform(get("/api/movies/search").param("q", "нолан пустельна"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void search_seesUpdatedTitleThanksToTrigger() throws Exception {
+        long id = givenMovie("Стара назва", "Режисер", "Драма", "Опис", 7.0);
+        MovieRequest renamed = new MovieRequest("Нова назва", "Режисер", new BigDecimal("150.00"),
+                2020, 120, "/posters/x.jpg", "Опис", "Драма", 7.0);
+        mockMvc.perform(put("/api/movies/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(renamed)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/movies/search").param("q", "нова"))
+                .andExpect(jsonPath("$[*].title", contains("Нова назва")));
+        mockMvc.perform(get("/api/movies/search").param("q", "стара"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void similar_returnsNearestBySameGenreFirst() throws Exception {
+        long target = givenMovie("Ціль", "Режисер", "Наукова фантастика", "Опис", 8.7);
+        givenMovie("Близька НФ", "Режисер", "Наукова фантастика", "Опис", 8.5);
+        givenMovie("Комедія з тим самим рейтингом", "Режисер", "Комедія", "Опис", 8.7);
+        givenMovie("Далека НФ", "Режисер", "Наукова фантастика", "Опис", 3.0);
+
+        mockMvc.perform(get("/api/movies/" + target + "/similar").param("limit", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].title", contains("Близька НФ", "Далека НФ")));
+    }
+
+    @Test
+    void similar_missingMovie_returns404() throws Exception {
+        mockMvc.perform(get("/api/movies/9999/similar"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reviewCards_containMovieTitle() throws Exception {
+        long matrix = givenMovie("Матриця", "Бойовик", 8.7);
+        long pamfir = givenMovie("Памфір", "Трилер", 7.4);
+        givenReview(matrix, "Про Матрицю");
+        givenReview(pamfir, "Про Памфір");
+
+        mockMvc.perform(get("/api/reviews"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].movieTitle", contains("Матриця", "Памфір")));
+        mockMvc.perform(get("/api/reviews/page").param("movieId", String.valueOf(pamfir)))
+                .andExpect(jsonPath("$.content[0].movieTitle").value("Памфір"));
     }
 
     @Test

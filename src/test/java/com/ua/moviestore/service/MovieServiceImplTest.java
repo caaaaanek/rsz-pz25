@@ -3,6 +3,7 @@ package com.ua.moviestore.service;
 import com.ua.moviestore.domain.Movie;
 import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
+import com.ua.moviestore.repository.CommentRepository;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.service.mapper.MovieMapper;
 import com.ua.moviestore.web.dto.MovieCardDto;
@@ -24,6 +25,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -33,8 +35,9 @@ import static org.mockito.Mockito.when;
 class MovieServiceImplTest {
 
     private final MovieRepository repository = mock(MovieRepository.class);
+    private final CommentRepository commentRepository = mock(CommentRepository.class);
     private final MovieMapper mapper = new MovieMapper();
-    private final MovieService service = new MovieServiceImpl(repository, mapper);
+    private final MovieService service = new MovieServiceImpl(repository, commentRepository, mapper);
 
     private Movie movie(Long id, String title, String genre, Double rating) {
         return new Movie(id, title, "Режисер", new BigDecimal("150.00"), 2020, 120,
@@ -194,6 +197,44 @@ class MovieServiceImplTest {
     }
 
     @Test
+    void search_blankQuery_returnsEmptyWithoutQuery() {
+        assertThat(service.search("   ")).isEmpty();
+        assertThat(service.search(null)).isEmpty();
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void search_trimsQueryAndMapsInRepositoryOrder() {
+        when(repository.search("нолан")).thenReturn(List.of(
+                movie(6L, "Початок", "Наукова фантастика", 8.8),
+                movie(2L, "Інтерстеллар", "Наукова фантастика", 8.7)));
+
+        List<MovieCardDto> found = service.search("  нолан ");
+
+        assertThat(found).extracting(MovieCardDto::title).containsExactly("Початок", "Інтерстеллар");
+    }
+
+    @Test
+    void findSimilar_missingMovie_throws() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findSimilar(999L, 5))
+                .isInstanceOf(MovieNotFoundException.class);
+        verify(repository, never()).findSimilar(any(), anyInt());
+    }
+
+    @Test
+    void findSimilar_clampsLimitTo1to20() {
+        when(repository.findById(1L)).thenReturn(Optional.of(movie(1L, "Тіні", "Драма", 7.7)));
+
+        service.findSimilar(1L, 1000);
+        service.findSimilar(1L, 0);
+
+        verify(repository).findSimilar(1L, 20);
+        verify(repository).findSimilar(1L, 1);
+    }
+
+    @Test
     void findById_returnsDetail() {
         when(repository.findById(1L)).thenReturn(Optional.of(movie(1L, "Матриця", "Бойовик", 8.7)));
 
@@ -257,6 +298,7 @@ class MovieServiceImplTest {
         service.delete(1L);
 
         verify(repository).deleteById(1L);
+        verify(commentRepository).deleteByMovieId(1L);
     }
 
     @Test
@@ -265,5 +307,6 @@ class MovieServiceImplTest {
 
         assertThatThrownBy(() -> service.delete(999L))
                 .isInstanceOf(MovieNotFoundException.class);
+        verify(commentRepository, never()).deleteByMovieId(any());
     }
 }

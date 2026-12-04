@@ -2,6 +2,7 @@ package com.ua.moviestore.service;
 
 import com.ua.moviestore.domain.Movie;
 import com.ua.moviestore.exception.MovieNotFoundException;
+import com.ua.moviestore.repository.CommentRepository;
 import com.ua.moviestore.repository.MovieRepository;
 import com.ua.moviestore.service.mapper.MovieMapper;
 import com.ua.moviestore.web.dto.MovieCardDto;
@@ -27,10 +28,12 @@ public class MovieServiceImpl implements MovieService {
     private static final Set<String> TOP_SORTABLE = Set.of("id", "title", "price", "rating");
 
     private final MovieRepository repository;
+    private final CommentRepository commentRepository;
     private final MovieMapper mapper;
 
-    public MovieServiceImpl(MovieRepository repository, MovieMapper mapper) {
+    public MovieServiceImpl(MovieRepository repository, CommentRepository commentRepository, MovieMapper mapper) {
         this.repository = repository;
+        this.commentRepository = commentRepository;
         this.mapper = mapper;
     }
 
@@ -67,6 +70,21 @@ public class MovieServiceImpl implements MovieService {
     }
 
     @Override
+    public List<MovieCardDto> search(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        return repository.search(query.trim()).stream().map(mapper::toCard).toList();
+    }
+
+    @Override
+    public List<MovieCardDto> findSimilar(Long id, int limit) {
+        repository.findById(id).orElseThrow(() -> new MovieNotFoundException(id));
+        int safeLimit = Math.clamp(limit, 1, 20);
+        return repository.findSimilar(id, safeLimit).stream().map(mapper::toCard).toList();
+    }
+
+    @Override
     public MovieDetailDto findById(Long id) {
         Movie movie = repository.findById(id)
                 .orElseThrow(() -> new MovieNotFoundException(id));
@@ -96,5 +114,7 @@ public class MovieServiceImpl implements MovieService {
         if (!repository.deleteById(id)) {
             throw new MovieNotFoundException(id);
         }
+        // рецензії видаляє каскад у PostgreSQL; коментарі в MongoDB прибираємо самі
+        commentRepository.deleteByMovieId(id);
     }
 }

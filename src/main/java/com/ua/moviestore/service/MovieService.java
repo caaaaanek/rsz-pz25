@@ -19,6 +19,10 @@ public interface MovieService {
 
     MovieReviewRatingDto averageReviewRating(Long id);
 
+    List<MovieCardDto> search(String query);
+
+    List<MovieCardDto> findSimilar(Long id, int limit);
+
     MovieDetailDto findById(Long id);
 
     MovieDetailDto create(MovieRequest request);

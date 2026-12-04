@@ -1,0 +1,50 @@
+# Повнотекстовий пошук (FTS): колонка tsvector + GIN-індекс + тригер, що тримає її актуальною.
+# 'simple' — без мовного стемінгу (вбудованої конфігурації для української немає).
+# Ваги: назва (A) важливіша за режисера й жанр (B), ті — за опис (C); ts_rank це враховує.
+# Колонки search_vector у сутності Movie немає — це суто БД-колонка (validate її не перевіряє).
+databaseChangeLog:
+  - changeSet:
+      id: 007-fts-search-vector
+      author: canek
+      changes:
+        - sql:
+            sql: "ALTER TABLE movies ADD COLUMN search_vector tsvector"
+        - sql:
+            splitStatements: false
+            sql: >-
+              CREATE OR REPLACE FUNCTION movies_search_vector(p_title text, p_director text,
+                                                              p_genre text, p_description text)
+              RETURNS tsvector LANGUAGE sql IMMUTABLE AS $$
+                SELECT setweight(to_tsvector('simple', coalesce(p_title, '')), 'A')
+                    || setweight(to_tsvector('simple', coalesce(p_director, '')), 'B')
+                    || setweight(to_tsvector('simple', coalesce(p_genre, '')), 'B')
+                    || setweight(to_tsvector('simple', coalesce(p_description, '')), 'C');
+              $$;
+        - sql:
+            sql: "UPDATE movies SET search_vector = movies_search_vector(title, director, genre, description)"
+        - sql:
+            sql: "CREATE INDEX idx_movies_search_vector ON movies USING GIN (search_vector)"
+        - sql:
+            splitStatements: false
+            sql: >-
+              CREATE OR REPLACE FUNCTION movies_search_vector_update() RETURNS trigger
+              LANGUAGE plpgsql AS $$
+              BEGIN
+                NEW.search_vector := movies_search_vector(NEW.title, NEW.director, NEW.genre, NEW.description);
+                RETURN NEW;
+              END;
+              $$;
+        - sql:
+            sql: >-
+              CREATE TRIGGER trg_movies_search_vector
+              BEFORE INSERT OR UPDATE OF title, director, genre, description ON movies
+              FOR EACH ROW EXECUTE FUNCTION movies_search_vector_update()
+      rollback:
+        - sql:
+            sql: "DROP TRIGGER IF EXISTS trg_movies_search_vector ON movies"
+        - sql:
+            sql: "DROP FUNCTION IF EXISTS movies_search_vector_update()"
+        - sql:
+            sql: "DROP FUNCTION IF EXISTS movies_search_vector(text, text, text, text)"
+        - sql:
+            sql: "ALTER TABLE movies DROP COLUMN IF EXISTS search_vector"

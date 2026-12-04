@@ -56,6 +56,17 @@ public class MovieController {
         return movieService.findTopRated(pageable);
     }
 
+    // повнотекстовий пошук; маршрут /search оголошено перед /{id}
+    @GetMapping("/search")
+    public List<MovieCardDto> search(@RequestParam String q) {
+        return movieService.search(q);
+    }
+
+    @GetMapping("/{id}/similar")
+    public List<MovieCardDto> similar(@PathVariable Long id, @RequestParam(defaultValue = "5") int limit) {
+        return movieService.findSimilar(id, limit);
+    }
+
     @GetMapping("/{id}/average-review-rating")
     public MovieReviewRatingDto averageReviewRating(@PathVariable Long id) {
         return movieService.averageReviewRating(id);

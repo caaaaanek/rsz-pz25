@@ -65,7 +65,7 @@ class ReviewControllerTest {
     void page_bindsMovieIdAndPageable() throws Exception {
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         when(reviewService.findPage(eq(1L), pageable.capture())).thenReturn(new PageDto<>(
-                List.of(new ReviewCardDto(1L, 1L, "Олена К.", 10, "Поезія на екрані")), 0, 1, 2, 2));
+                List.of(new ReviewCardDto(1L, 1L, "Тіні забутих предків", "Олена К.", 10, "Поезія на екрані")), 0, 1, 2, 2));
 
         mockMvc.perform(get("/api/reviews/page")
                         .param("movieId", "1").param("size", "1").param("sort", "rating,desc"))
@@ -80,7 +80,7 @@ class ReviewControllerTest {
     @Test
     void list_returnsCards() throws Exception {
         when(reviewService.findAll(null)).thenReturn(List.of(
-                new ReviewCardDto(1L, 1L, "Олена К.", 10, "Поезія на екрані")));
+                new ReviewCardDto(1L, 1L, "Тіні забутих предків", "Олена К.", 10, "Поезія на екрані")));
 
         mockMvc.perform(get("/api/reviews"))
                 .andExpect(status().isOk())

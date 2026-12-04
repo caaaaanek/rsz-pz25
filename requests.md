@@ -1,8 +1,8 @@
-# Приклади запитів до MovieStore API (CRUD, пагінація, VIEW і функція, помилки)
+# Приклади запитів до MovieStore API (CRUD, пагінація, VIEW і функція, FTS, коментарі в MongoDB, помилки)
 
-Запустіть застосунок разом із PostgreSQL (`docker compose up -d --build`) або лише БД
-(`docker compose up -d postgres`) і застосунок локально (`./mvnw spring-boot:run`), потім виконайте запити.
-Дані зберігаються в PostgreSQL — після перезапуску застосунку вони лишаються. Схему й стартові дані
+Запустіть застосунок разом із базами (`docker compose up -d --build`) або лише бази
+(`docker compose up -d postgres mongo`) і застосунок локально (`./mvnw spring-boot:run`), потім виконайте запити.
+Фільми й рецензії зберігаються в PostgreSQL, коментарі — у MongoDB; після перезапуску дані лишаються. Схему й стартові дані
 (23 фільми, 7 рецензій) на чистій базі створюють міграції Liquibase.
 
 ## 1. Перелік фільмів (картки)
@@ -158,7 +158,8 @@ curl -i -X DELETE http://localhost:8080/api/movies/999
 curl http://localhost:8080/api/reviews
 ```
 
-Очікувано: `200 OK`, масив карток `{ id, movieId, author, rating, title }`.
+Очікувано: `200 OK`, масив карток `{ id, movieId, movieTitle, author, rating, title }`.
+Назву фільму підвантажує `@EntityGraph` — на весь перелік іде один SQL-запит (див. «N+1» нижче).
 
 ## 11. Рецензії до конкретного фільму (фільтр)
 
@@ -386,3 +387,174 @@ curl "http://localhost:8080/api/reviews/page?movieId=1&sort=rating,desc"
 ```
 
 Поля сортування: `id, rating, createdAt, author, title`; інакше `400`.
+
+---
+
+# Повнотекстовий пошук (FTS)
+
+## 27. Пошук за словом
+
+```bash
+curl -G "http://localhost:8080/api/movies/search" --data-urlencode "q=нолан"
+# Інтерстеллар, Початок, Темний лицар — збіг у режисері
+
+curl -G "http://localhost:8080/api/movies/search" --data-urlencode "q=драма"
+# 8 фільмів жанру «Драма»
+```
+
+## 28. Кілька слів — усі мають бути в документі (AND)
+
+```bash
+curl -G "http://localhost:8080/api/movies/search" --data-urlencode "q=Нолан фантастика"
+# Інтерстеллар, Початок (Темний лицар — бойовик, тож не підходить)
+```
+
+## 29. Пошук в описі і обмеження 'simple' (без стемінгу)
+
+```bash
+curl -G "http://localhost:8080/api/movies/search" --data-urlencode "q=карпатах"
+# Тіні забутих предків — в описі саме ця словоформа
+
+curl -G "http://localhost:8080/api/movies/search" --data-urlencode "q=Карпати"
+# []  — інша словоформа, 'simple' її не зводить до спільної основи
+```
+
+## 30. Без параметра q → 400
+
+```bash
+curl -i "http://localhost:8080/api/movies/search"
+```
+
+Очікувано: `HTTP/1.1 400`, `"message": "Відсутній обов'язковий параметр 'q'"`.
+
+Те саме напряму в БД (з рангом):
+
+```bash
+docker exec moviestore-postgres psql -U moviestore -d moviestore -c \
+  "SELECT title, ts_rank(search_vector, plainto_tsquery('simple','нолан')) AS rank
+   FROM movies WHERE search_vector @@ plainto_tsquery('simple','нолан') ORDER BY rank DESC;"
+```
+
+# «Схожі фільми» (pgvector)
+
+## 31. Найсхожіші фільми
+
+```bash
+curl "http://localhost:8080/api/movies/2/similar"
+# до «Інтерстеллара»: Дюна: Частина друга, Початок, Темний лицар, Паразити, Володар перснів
+
+curl "http://localhost:8080/api/movies/9/similar?limit=3"
+# до «Втечі з Шоушенка»: Форрест Ґамп, Одержимість, Будинок «Слово»
+
+curl -i "http://localhost:8080/api/movies/999/similar"   # 404
+```
+
+Відстані напряму в БД:
+
+```bash
+docker exec moviestore-postgres psql -U moviestore -d moviestore -c \
+  "SELECT title, round((embedding <-> (SELECT embedding FROM movies WHERE id = 2))::numeric, 3) AS distance
+   FROM movies WHERE id <> 2 ORDER BY distance LIMIT 4;"
+```
+
+# Коментарі (MongoDB)
+
+## 32. Додати коментар (POST → 201)
+
+```bash
+curl -i -X POST http://localhost:8080/api/movies/1/comments \
+  -H "Content-Type: application/json" \
+  -d '{"author":"Олена К.","rating":5,"text":"Карпати як живі!"}'
+```
+
+Очікувано: `HTTP/1.1 201`,
+`{"id":"6b11a6d9…","movieId":1,"author":"Олена К.","rating":5,"text":"Карпати як живі!","createdAt":"2026-12-03T17:28:57.036Z"}`
+(`id` — `ObjectId` з MongoDB).
+
+## 33. Коментарі фільму (найновіші спершу)
+
+```bash
+curl http://localhost:8080/api/movies/1/comments
+```
+
+## 34. Коментар до неіснуючого фільму → 404
+
+```bash
+curl -i -X POST http://localhost:8080/api/movies/999/comments \
+  -H "Content-Type: application/json" \
+  -d '{"author":"Олена К.","rating":5,"text":"Текст"}'
+```
+
+Очікувано: `HTTP/1.1 404`, `"message": "Фільм з id=999 не знайдено"` — у Mongo нічого не записано.
+
+## 35. Невалідний коментар → 400
+
+```bash
+curl -i -X POST http://localhost:8080/api/movies/1/comments \
+  -H "Content-Type: application/json" \
+  -d '{"author":"","rating":6}'
+```
+
+Очікувано: `HTTP/1.1 400`, у `details` — `rating: оцінка має бути від 1 до 5`,
+`author: автор обов'язковий`, `text: текст обов'язковий`.
+
+## 36. Змінити коментар (PUT → 200 / 404)
+
+```bash
+curl -i -X PUT http://localhost:8080/api/movies/1/comments/<id-коментаря> \
+  -H "Content-Type: application/json" \
+  -d '{"author":"Олена К.","rating":4,"text":"Переглянула ще раз — уже не так вразило"}'
+# 200 — змінено автора/оцінку/текст; id, movieId і createdAt ті самі
+
+curl -i -X PUT http://localhost:8080/api/movies/2/comments/<id-коментаря> \
+  -H "Content-Type: application/json" \
+  -d '{"author":"Чужий","rating":1,"text":"Т"}'
+# 404 — коментар належить фільму 1, а не 2; нічого не змінено
+```
+
+## 36a. Видалити коментар (DELETE → 404 / 204)
+
+```bash
+curl -i -X DELETE http://localhost:8080/api/movies/2/comments/<id-коментаря>   # 404 — коментар не цього фільму, він лишається
+curl -i -X DELETE http://localhost:8080/api/movies/1/comments/<id-коментаря>   # 204 — видалено через «свій» фільм
+curl -i -X DELETE http://localhost:8080/api/movies/1/comments/<id-коментаря>   # 404 — уже видалено
+```
+
+## 37. Видалення фільму прибирає його коментарі з Mongo
+
+```bash
+curl -i -X DELETE http://localhost:8080/api/movies/1
+docker exec moviestore-mongo mongosh --quiet moviestore --eval 'db.comments.countDocuments({movieId: 1})'
+# 0
+```
+
+Колекція напряму в MongoDB:
+
+```bash
+docker exec moviestore-mongo mongosh --quiet moviestore --eval 'printjson(db.comments.find().toArray())'
+docker exec moviestore-mongo mongosh --quiet moviestore --eval 'printjson(db.comments.getIndexes())'
+```
+
+---
+
+# Проблема N+1 у логах SQL
+
+Запустіть застосунок із профілем `sql-log` і подивіться, скільки запитів іде на перелік рецензій:
+
+```bash
+MOVIESTORE_PROFILES=sql-log docker compose up -d --build
+curl -s http://localhost:8080/api/reviews > /dev/null
+docker logs moviestore 2>&1 | grep org.hibernate.SQL | tail -3
+```
+
+Очікувано: **один** `select ... from reviews r1_0 left join movies m1_0 on m1_0.id=r1_0.movie_id ...`
+(без `@EntityGraph` тут було б 1 + 6 запитів: окремий `select ... from movies where id=?` на кожен фільм).
+
+```bash
+curl -s "http://localhost:8080/api/reviews/page?size=3" > /dev/null
+docker logs moviestore 2>&1 | grep org.hibernate.SQL | tail -2
+```
+
+Очікувано: 2 запити — вибірка сторінки з `LEFT JOIN movies` і `select count(...)` для метаданих `Page`.
+
+Повернутися до звичайного запуску: `docker compose up -d` (без змінної).

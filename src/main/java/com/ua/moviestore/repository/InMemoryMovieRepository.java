@@ -59,6 +59,16 @@ public class InMemoryMovieRepository implements MovieRepository {
     }
 
     @Override
+    public List<Movie> search(String query) {
+        throw new UnsupportedOperationException("повнотекстовий пошук є лише в PostgreSQL");
+    }
+
+    @Override
+    public List<Movie> findSimilar(Long movieId, int limit) {
+        throw new UnsupportedOperationException("pgvector є лише в PostgreSQL");
+    }
+
+    @Override
     public Optional<Movie> findById(Long id) {
         return Optional.ofNullable(storage.get(id));
     }

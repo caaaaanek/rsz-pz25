@@ -1,5 +1,6 @@
 package com.ua.moviestore.web;
 
+import com.ua.moviestore.exception.CommentNotFoundException;
 import com.ua.moviestore.exception.InvalidSortException;
 import com.ua.moviestore.exception.MovieNotFoundException;
 import com.ua.moviestore.exception.ReviewNotFoundException;
@@ -7,6 +8,7 @@ import com.ua.moviestore.web.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -18,7 +20,8 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler({MovieNotFoundException.class, ReviewNotFoundException.class})
+    @ExceptionHandler({MovieNotFoundException.class, ReviewNotFoundException.class,
+            CommentNotFoundException.class})
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleNotFound(RuntimeException ex) {
         return new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", ex.getMessage());
@@ -48,6 +51,14 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleInvalidSort(InvalidSortException ex) {
         return new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request", ex.getMessage());
+    }
+
+    // обов'язковий параметр відсутній, напр. /api/movies/search без ?q=
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleMissingParam(MissingServletRequestParameterException ex) {
+        return new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Bad Request",
+                "Відсутній обов'язковий параметр '" + ex.getParameterName() + "'");
     }
 
     // параметр не того типу, напр. /api/movies/abc або ?minRating=abc

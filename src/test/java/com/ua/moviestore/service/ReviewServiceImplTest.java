@@ -42,7 +42,7 @@ class ReviewServiceImplTest {
     private final ReviewService service = new ReviewServiceImpl(repository, movieRepository, mapper);
 
     private Review review(Long id, Long movieId) {
-        return new Review(id, movieId, "Олена К.", 10, "Поезія на екрані", "Текст", CREATED);
+        return new Review(id, movieId, null, "Олена К.", 10, "Поезія на екрані", "Текст", CREATED);
     }
 
     private ReviewRequest request(Long movieId) {

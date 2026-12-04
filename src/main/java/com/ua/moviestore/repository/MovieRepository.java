@@ -19,6 +19,10 @@ public interface MovieRepository {
 
     Double averageReviewRating(Long movieId);
 
+    List<Movie> search(String query);
+
+    List<Movie> findSimilar(Long movieId, int limit);
+
     Optional<Movie> findById(Long id);
 
     Movie save(Movie movie);

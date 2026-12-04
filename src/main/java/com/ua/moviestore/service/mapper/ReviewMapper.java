@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 public class ReviewMapper {
 
     public ReviewCardDto toCard(Review r) {
-        return new ReviewCardDto(r.getId(), r.getMovieId(), r.getAuthor(),
+        String movieTitle = r.getMovie() == null ? null : r.getMovie().getTitle();
+        return new ReviewCardDto(r.getId(), r.getMovieId(), movieTitle, r.getAuthor(),
                 r.getRating(), r.getTitle());
     }
 

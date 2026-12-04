@@ -1,9 +1,10 @@
 # Запуск:   docker compose up -d --build
-# Зупинка:  docker compose down        (том лишається — дані зберігаються)
-# Скинути:  docker compose down -v     (видалити том разом із даними)
+# Зупинка:  docker compose down        (томи лишаються — дані зберігаються)
+# Скинути:  docker compose down -v     (видалити томи разом із даними)
 services:
   postgres:
-    image: postgres:16-alpine
+    # образ PostgreSQL 16 з розширенням pgvector (у postgres:16-alpine його немає)
+    image: pgvector/pgvector:pg16
     container_name: moviestore-postgres
     environment:
       POSTGRES_DB: moviestore
@@ -19,20 +20,40 @@ services:
       timeout: 3s
       retries: 10
 
+  mongo:
+    image: mongo:7
+    container_name: moviestore-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - moviestore-mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   moviestore:
     build: .
-    image: moviestore:pz23
+    image: moviestore:pz25
     container_name: moviestore
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/moviestore
       SPRING_DATASOURCE_USERNAME: moviestore
       SPRING_DATASOURCE_PASSWORD: moviestore
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/moviestore
+      # профіль застосунку задається окремою змінною, щоб SPRING_PROFILES_ACTIVE з shell хоста не потрапив сюди
+      # випадково; напр. MOVIESTORE_PROFILES=sql-log docker compose up -d — показати SQL-запити в логах
+      SPRING_PROFILES_ACTIVE: ${MOVIESTORE_PROFILES:-}
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   moviestore-pgdata:
+  moviestore-mongodata:

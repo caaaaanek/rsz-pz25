@@ -111,6 +111,33 @@ class MovieControllerTest {
     }
 
     @Test
+    void search_passesQueryToService() throws Exception {
+        when(movieService.search("нолан")).thenReturn(List.of(
+                new MovieCardDto(6L, "Початок", "Крістофер Нолан", new BigDecimal("189.00"), "/posters/inception.jpg", 8.8)));
+
+        mockMvc.perform(get("/api/movies/search").param("q", "нолан"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Початок"));
+    }
+
+    @Test
+    void search_withoutQ_returns400() throws Exception {
+        mockMvc.perform(get("/api/movies/search"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Відсутній обов'язковий параметр 'q'"));
+        verifyNoInteractions(movieService);
+    }
+
+    @Test
+    void similar_defaultLimitIs5() throws Exception {
+        when(movieService.findSimilar(2L, 5)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/movies/2/similar"))
+                .andExpect(status().isOk());
+        verify(movieService).findSimilar(2L, 5);
+    }
+
+    @Test
     void list_returnsCards() throws Exception {
         when(movieService.findAll(null, null)).thenReturn(List.of(
                 new MovieCardDto(1L, "Матриця", "Вачовські", new BigDecimal("179.00"),

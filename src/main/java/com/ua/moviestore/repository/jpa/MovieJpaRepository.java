@@ -32,4 +32,23 @@ public interface MovieJpaRepository extends JpaRepository<Movie, Long> {
     // виклик збереженої функції — звичайний нативний SELECT
     @Query(value = "SELECT avg_review_rating(:movieId)", nativeQuery = true)
     Double averageReviewRating(@Param("movieId") Long movieId);
+
+    // FTS: @@ — «вектор відповідає запиту», ts_rank — релевантність; GIN-індекс по search_vector
+    @Query(value = """
+            SELECT * FROM movies
+            WHERE search_vector @@ plainto_tsquery('simple', :q)
+            ORDER BY ts_rank(search_vector, plainto_tsquery('simple', :q)) DESC, id
+            LIMIT 50
+            """, nativeQuery = true)
+    List<Movie> searchFullText(@Param("q") String q);
+
+    // pgvector: <-> — евклідова відстань між векторами; найближчі = найсхожіші
+    @Query(value = """
+            SELECT m.* FROM movies m
+            JOIN movies target ON target.id = :id
+            WHERE m.id <> target.id AND m.embedding IS NOT NULL
+            ORDER BY m.embedding <-> target.embedding, m.id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<Movie> findSimilar(@Param("id") Long id, @Param("limit") int limit);
 }

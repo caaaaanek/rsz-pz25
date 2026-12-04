@@ -1,7 +1,9 @@
 package com.ua.moviestore.service.mapper;
 
+import com.ua.moviestore.domain.Comment;
 import com.ua.moviestore.domain.Movie;
 import com.ua.moviestore.domain.Review;
+import com.ua.moviestore.web.dto.CommentRequest;
 import com.ua.moviestore.web.dto.MovieCardDto;
 import com.ua.moviestore.web.dto.MovieRequest;
 import com.ua.moviestore.web.dto.ReviewRequest;
@@ -15,6 +17,17 @@ class MapperTest {
 
     private final MovieMapper movieMapper = new MovieMapper();
     private final ReviewMapper reviewMapper = new ReviewMapper();
+    private final CommentMapper commentMapper = new CommentMapper();
+
+    @Test
+    void commentToDomain_takesMovieIdFromPathWithoutIdAndCreatedAt() {
+        Comment comment = commentMapper.toDomain(7L, new CommentRequest("Олена К.", 5, "Неймовірно!"));
+
+        assertThat(comment.getId()).isNull();
+        assertThat(comment.getCreatedAt()).isNull();
+        assertThat(comment.getMovieId()).isEqualTo(7L);
+        assertThat(comment.getRating()).isEqualTo(5);
+    }
 
     @Test
     void movieToDomain_copiesFieldsWithoutId() {

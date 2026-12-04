@@ -1,0 +1,66 @@
+# pgvector (оглядово): «схожі фільми» за відстанню між векторами.
+# Справжні ембединги дає ML-модель; тут вектор ФІКТИВНИЙ — його рахує сама БД з ознак фільму:
+#   [1..10] жанр one-hot (відомі жанри), [11] «інший жанр»,
+#   [12] рейтинг / 10, [13] (рік − 1900) / 125 × 0.5, [14] тривалість / 240 × 0.5
+# Жанр важить найбільше, тож найближчі — фільми того самого жанру з близьким рейтингом/роком.
+databaseChangeLog:
+  - changeSet:
+      id: 008-pgvector-embedding
+      author: canek
+      changes:
+        - sql:
+            sql: "CREATE EXTENSION IF NOT EXISTS vector"
+        - sql:
+            sql: "ALTER TABLE movies ADD COLUMN embedding vector(14)"
+        - sql:
+            splitStatements: false
+            sql: >-
+              CREATE OR REPLACE FUNCTION movie_embedding(p_genre text, p_year integer,
+                                                         p_rating double precision, p_duration integer)
+              RETURNS vector LANGUAGE sql IMMUTABLE AS $$
+                SELECT ARRAY[
+                  (lower(p_genre) = 'драма')::int,
+                  (lower(p_genre) = 'комедія')::int,
+                  (lower(p_genre) = 'бойовик')::int,
+                  (lower(p_genre) = 'трилер')::int,
+                  (lower(p_genre) = 'наукова фантастика')::int,
+                  (lower(p_genre) = 'кримінал')::int,
+                  (lower(p_genre) = 'фентезі')::int,
+                  (lower(p_genre) = 'анімація')::int,
+                  (lower(p_genre) = 'документальний')::int,
+                  (lower(p_genre) = 'мюзикл')::int,
+                  (lower(p_genre) NOT IN ('драма', 'комедія', 'бойовик', 'трилер', 'наукова фантастика',
+                                          'кримінал', 'фентезі', 'анімація', 'документальний', 'мюзикл'))::int,
+                  coalesce(p_rating, 0) / 10.0,
+                  coalesce(p_year - 1900, 0) / 125.0 * 0.5,
+                  coalesce(p_duration, 0) / 240.0 * 0.5
+                ]::real[]::vector;
+              $$;
+        - sql:
+            sql: "UPDATE movies SET embedding = movie_embedding(genre, release_year, rating, duration_minutes)"
+        - sql:
+            sql: "CREATE INDEX idx_movies_embedding ON movies USING hnsw (embedding vector_l2_ops)"
+        - sql:
+            splitStatements: false
+            sql: >-
+              CREATE OR REPLACE FUNCTION movies_embedding_update() RETURNS trigger
+              LANGUAGE plpgsql AS $$
+              BEGIN
+                NEW.embedding := movie_embedding(NEW.genre, NEW.release_year, NEW.rating, NEW.duration_minutes);
+                RETURN NEW;
+              END;
+              $$;
+        - sql:
+            sql: >-
+              CREATE TRIGGER trg_movies_embedding
+              BEFORE INSERT OR UPDATE OF genre, release_year, rating, duration_minutes ON movies
+              FOR EACH ROW EXECUTE FUNCTION movies_embedding_update()
+      rollback:
+        - sql:
+            sql: "DROP TRIGGER IF EXISTS trg_movies_embedding ON movies"
+        - sql:
+            sql: "DROP FUNCTION IF EXISTS movies_embedding_update()"
+        - sql:
+            sql: "DROP FUNCTION IF EXISTS movie_embedding(text, integer, double precision, integer)"
+        - sql:
+            sql: "ALTER TABLE movies DROP COLUMN IF EXISTS embedding"

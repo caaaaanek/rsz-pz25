@@ -48,6 +48,16 @@ public class JpaMovieRepositoryAdapter implements MovieRepository {
     }
 
     @Override
+    public List<Movie> search(String query) {
+        return jpa.searchFullText(query);
+    }
+
+    @Override
+    public List<Movie> findSimilar(Long movieId, int limit) {
+        return jpa.findSimilar(movieId, limit);
+    }
+
+    @Override
     public Optional<Movie> findById(Long id) {
         return jpa.findById(id);
     }

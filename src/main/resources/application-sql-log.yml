@@ -1,0 +1,4 @@
+# профіль для демонстрації SQL-запитів (N+1): SPRING_PROFILES_ACTIVE=sql-log
+logging:
+  level:
+    org.hibernate.SQL: DEBUG

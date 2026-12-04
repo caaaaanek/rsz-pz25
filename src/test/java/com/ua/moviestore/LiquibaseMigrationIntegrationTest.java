@@ -26,7 +26,8 @@ class LiquibaseMigrationIntegrationTest {
         assertThat(ids).containsExactly(
                 "001-create-movies", "002-create-reviews", "003-seed-movies",
                 "004-seed-reviews", "005-seed-more-movies",
-                "006-create-top-rated-view", "006-create-avg-review-rating-function");
+                "006-create-top-rated-view", "006-create-avg-review-rating-function",
+                "007-fts-search-vector", "008-pgvector-embedding");
     }
 
     @Test
@@ -49,6 +50,36 @@ class LiquibaseMigrationIntegrationTest {
 
         assertThat(views).isEqualTo(1);
         assertThat(functions).isEqualTo(1);
+    }
+
+    @Test
+    void searchVectorHasGinIndexAndVectorExtensionIsInstalled() {
+        String indexDef = jdbc.queryForObject(
+                "SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_movies_search_vector'", String.class);
+        Integer vectorExtension = jdbc.queryForObject(
+                "SELECT count(*) FROM pg_extension WHERE extname = 'vector'", Integer.class);
+
+        assertThat(indexDef).contains("USING gin");
+        assertThat(vectorExtension).isEqualTo(1);
+    }
+
+    @Test
+    void triggersFillSearchVectorAndEmbeddingOnInsert() {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO movies (title, director, price, genre, rating, release_year, duration_minutes)
+                VALUES ('Тригерний фільм', 'Режисер', 100, 'Драма', 8.0, 2020, 120) RETURNING id
+                """, Long.class);
+
+        Boolean filled = jdbc.queryForObject(
+                "SELECT search_vector IS NOT NULL AND embedding IS NOT NULL FROM movies WHERE id = ?",
+                Boolean.class, id);
+        Boolean matches = jdbc.queryForObject(
+                "SELECT search_vector @@ plainto_tsquery('simple', 'тригерний') FROM movies WHERE id = ?",
+                Boolean.class, id);
+
+        assertThat(filled).isTrue();
+        assertThat(matches).isTrue();
+        jdbc.update("DELETE FROM movies WHERE id = ?", id);
     }
 
     @Test

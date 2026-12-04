@@ -11,3 +11,7 @@ databaseChangeLog:
       file: db/changelog/changes/005-seed-more-movies.yaml
   - include:
       file: db/changelog/changes/006-top-rated-view-and-avg-function.yaml
+  - include:
+      file: db/changelog/changes/007-fts-search-vector.yaml
+  - include:
+      file: db/changelog/changes/008-pgvector-embedding.yaml

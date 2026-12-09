@@ -19,6 +19,6 @@ public class CommentMapper {
         c.setAuthor(r.author());
         c.setRating(r.rating());
         c.setText(r.text());
-        return c;   // id і createdAt не встановлюємо тут
+        return c;
     }
 }

@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
-// вхідний DTO для створення/оновлення — без id (його призначає сервер)
 public record MovieRequest(
         @NotBlank(message = "назва обов'язкова") String title,
         @NotBlank(message = "режисер обов'язковий") String director,

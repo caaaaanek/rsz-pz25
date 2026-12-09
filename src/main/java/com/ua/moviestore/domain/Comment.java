@@ -10,7 +10,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-// документ MongoDB: коротка реакція глядача на фільм (повні рецензії — Review у PostgreSQL)
 @Document("comments")
 @CompoundIndex(name = "movie_created_idx", def = "{'movieId': 1, 'createdAt': -1}")
 @Getter

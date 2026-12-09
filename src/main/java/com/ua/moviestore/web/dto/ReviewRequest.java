@@ -5,7 +5,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-// вхідний DTO для створення/оновлення — без id і createdAt (їх задає сервер)
 public record ReviewRequest(
         @NotNull(message = "фільм обов'язковий") Long movieId,
         @NotBlank(message = "автор обов'язковий") String author,

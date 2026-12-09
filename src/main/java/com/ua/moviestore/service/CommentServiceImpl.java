@@ -40,7 +40,6 @@ public class CommentServiceImpl implements CommentService {
     public CommentDto create(Long movieId, CommentRequest request) {
         requireMovie(movieId);
         Comment comment = mapper.toDomain(movieId, request);
-        // Mongo зберігає час з точністю до мілісекунд — обрізаємо, щоб POST і GET повертали те саме
         comment.setCreatedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
         return mapper.toDto(repository.save(comment));
     }
@@ -51,7 +50,7 @@ public class CommentServiceImpl implements CommentService {
         comment.setAuthor(request.author());
         comment.setRating(request.rating());
         comment.setText(request.text());
-        return mapper.toDto(repository.save(comment));   // id, movieId і createdAt лишаються
+        return mapper.toDto(repository.save(comment));
     }
 
     @Override
@@ -59,14 +58,12 @@ public class CommentServiceImpl implements CommentService {
         repository.deleteById(findOwn(movieId, commentId).getId());
     }
 
-    // коментар має належати саме цьому фільму — інакше 404, як і для неіснуючого
     private Comment findOwn(Long movieId, String commentId) {
         return repository.findById(commentId)
                 .filter(c -> movieId.equals(c.getMovieId()))
                 .orElseThrow(() -> new CommentNotFoundException(commentId));
     }
 
-    // зовнішнього ключа між PostgreSQL і MongoDB немає — узгодженість перевіряє застосунок
     private void requireMovie(Long movieId) {
         if (movieRepository.findById(movieId).isEmpty()) {
             throw new MovieNotFoundException(movieId);

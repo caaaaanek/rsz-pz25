@@ -13,7 +13,6 @@ public interface MovieJpaRepository extends JpaRepository<Movie, Long> {
 
     List<Movie> findByGenreIgnoreCaseOrderById(String genre);
 
-    // кожен фільтр необов'язковий (null — умова не застосовується); сторінку й ORDER BY задає Pageable
     @Query("""
             SELECT m FROM Movie m
             WHERE (:genre IS NULL OR LOWER(m.genre) = LOWER(CAST(:genre AS string)))
@@ -23,17 +22,14 @@ public interface MovieJpaRepository extends JpaRepository<Movie, Long> {
                          @Param("minRating") Double minRating,
                          Pageable pageable);
 
-    // нативний SQL до VIEW; для Page потрібен окремий countQuery, ORDER BY додає Pageable
     @Query(value = "SELECT * FROM top_rated_movies",
             countQuery = "SELECT count(*) FROM top_rated_movies",
             nativeQuery = true)
     Page<Movie> findTopRated(Pageable pageable);
 
-    // виклик збереженої функції — звичайний нативний SELECT
     @Query(value = "SELECT avg_review_rating(:movieId)", nativeQuery = true)
     Double averageReviewRating(@Param("movieId") Long movieId);
 
-    // FTS: @@ — «вектор відповідає запиту», ts_rank — релевантність; GIN-індекс по search_vector
     @Query(value = """
             SELECT * FROM movies
             WHERE search_vector @@ plainto_tsquery('simple', :q)
@@ -42,7 +38,6 @@ public interface MovieJpaRepository extends JpaRepository<Movie, Long> {
             """, nativeQuery = true)
     List<Movie> searchFullText(@Param("q") String q);
 
-    // pgvector: <-> — евклідова відстань між векторами; найближчі = найсхожіші
     @Query(value = """
             SELECT m.* FROM movies m
             JOIN movies target ON target.id = :id

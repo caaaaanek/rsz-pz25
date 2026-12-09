@@ -10,7 +10,6 @@ import org.springframework.data.domain.Sort;
 import java.util.Set;
 import java.util.function.Function;
 
-// спільне для пагінованих методів сервісів: перевірка ?sort= і мапінг Page<T> у власний PageDto
 final class Pages {
 
     private Pages() {
@@ -24,8 +23,6 @@ final class Pages {
         });
     }
 
-    // id — останнім полем сортування: без нього порядок рядків з однаковими значеннями (або без ?sort=)
-    // у PostgreSQL не визначений, і сусідні сторінки можуть повторювати чи пропускати записи
     static Pageable withStableOrder(Pageable pageable) {
         if (pageable.getSort().getOrderFor("id") != null) {
             return pageable;

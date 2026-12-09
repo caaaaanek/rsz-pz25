@@ -1,4 +1,3 @@
-# Таблиця movies — точно під JPA-сутність Movie (Hibernate лише перевіряє її: ddl-auto=validate)
 databaseChangeLog:
   - changeSet:
       id: 001-create-movies

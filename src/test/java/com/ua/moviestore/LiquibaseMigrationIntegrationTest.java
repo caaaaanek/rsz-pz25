@@ -10,7 +10,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// схему створює Liquibase: перевіряємо службову таблицю й зовнішній ключ безпосередньо в Postgres
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class LiquibaseMigrationIntegrationTest {
@@ -84,7 +83,6 @@ class LiquibaseMigrationIntegrationTest {
 
     @Test
     void identityCounterIsShiftedPastSeededIds() {
-        // після сиду з явними id лічильник має видавати наступний вільний id (а не 1)
         Long next = jdbc.queryForObject(
                 "SELECT nextval(pg_get_serial_sequence('movies', 'id'))", Long.class);
 

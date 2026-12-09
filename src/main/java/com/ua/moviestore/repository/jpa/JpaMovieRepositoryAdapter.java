@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-// адаптер: реалізує наш MovieRepository поверх Spring Data — сервіс про JPA не знає
 @Repository
 @Primary
 public class JpaMovieRepositoryAdapter implements MovieRepository {

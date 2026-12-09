@@ -1,11 +1,8 @@
-# VIEW — збережений іменований запит, який читається як таблиця;
-# FUNCTION — іменований код у БД, що повертає значення. Обидва створює міграція, застосунок лише викликає
 databaseChangeLog:
   - changeSet:
       id: 006-create-top-rated-view
       author: canek
       changes:
-        # ті самі колонки, що й у movies — тож рядки view читаються як сутності Movie
         - createView:
             viewName: top_rated_movies
             replaceIfExists: true

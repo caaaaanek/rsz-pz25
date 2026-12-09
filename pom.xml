@@ -6,7 +6,7 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>3.4.13</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
 	<groupId>com.ua</groupId>
 	<artifactId>moviestore</artifactId>
@@ -118,7 +118,6 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<environmentVariables>
-						<!-- Ryuk не вміє змонтувати сокет Rancher Desktop / Colima; контейнери прибирає JVM при завершенні -->
 						<TESTCONTAINERS_RYUK_DISABLED>true</TESTCONTAINERS_RYUK_DISABLED>
 					</environmentVariables>
 				</configuration>
@@ -127,10 +126,6 @@
 	</build>
 
 	<profiles>
-		<!--
-		  Colima не створює /var/run/docker.sock, тож Testcontainers не знаходить Docker сам.
-		  Профіль вмикається автоматично лише там, де є сокет Colima; на Docker Desktop нічого не змінює.
-		-->
 		<profile>
 			<id>colima</id>
 			<activation>

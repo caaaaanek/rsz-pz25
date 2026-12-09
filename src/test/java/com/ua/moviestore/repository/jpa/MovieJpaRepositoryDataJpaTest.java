@@ -20,8 +20,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// зріз JPA: лише репозиторії й сутності, без веб-шару й сервісів; БД — справжній PostgreSQL у контейнері
-// (replace = NONE вимикає підміну на вбудовану БД). Кожен тест — у транзакції, що відкочується наприкінці.
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(PostgresContainerConfiguration.class)
@@ -36,7 +34,6 @@ class MovieJpaRepositoryDataJpaTest {
     @Autowired
     private TestEntityManager em;
 
-    // прибираємо стартовий сід у межах транзакції тесту — після відкату він повернеться
     @BeforeEach
     void startFromEmptyTables() {
         reviews.deleteAllInBatch();
@@ -50,7 +47,7 @@ class MovieJpaRepositoryDataJpaTest {
     private Movie givenMovie(String title, String director, String genre, String description, double rating) {
         Movie movie = em.persist(new Movie(null, title, director, new BigDecimal("150.00"), 2020, 120,
                 "/posters/x.jpg", description, genre, rating));
-        em.flush();   // INSERT уже в БД — тригери заповнили search_vector і embedding
+        em.flush();
         return movie;
     }
 
@@ -106,7 +103,6 @@ class MovieJpaRepositoryDataJpaTest {
         givenMovie("Космічна одіссея", "Режисер", "Наукова фантастика", "Подорож до Юпітера", 8.3);
 
         assertThat(movies.searchFullText("космічна")).extracting(Movie::getTitle).containsExactly("Космічна одіссея");
-        // FTS порівнює слова (лексеми), а не підрядки: частина слова не збігається, на відміну від LIKE '%косм%'
         assertThat(movies.searchFullText("косм")).isEmpty();
     }
 
@@ -143,7 +139,7 @@ class MovieJpaRepositoryDataJpaTest {
         Movie movie = givenMovie("Стара назва", "Драма", 7.0);
 
         movie.setTitle("Нова назва");
-        em.flush();   // UPDATE → тригер перерахував search_vector
+        em.flush();
 
         assertThat(movies.searchFullText("нова")).extracting(Movie::getId).containsExactly(movie.getId());
         assertThat(movies.searchFullText("стара")).isEmpty();

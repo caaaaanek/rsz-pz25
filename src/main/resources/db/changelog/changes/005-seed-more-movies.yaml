@@ -1,4 +1,3 @@
-# Другий seed-changeSet: ще 3 фільми. Застосовані changeSet'и не редагуємо — лише додаємо нові
 databaseChangeLog:
   - changeSet:
       id: 005-seed-more-movies
@@ -43,6 +42,5 @@ databaseChangeLog:
               - column: {name: description, value: "Схід України після війни: колишній військовий шукає сенс у зруйнованому світі."}
               - column: {name: genre, value: "Драма"}
               - column: {name: rating, valueNumeric: 6.9}
-        # id задано явно — зсуваємо лічильник, щоб перший POST не отримав зайнятий id
         - sql:
             sql: "ALTER TABLE movies ALTER COLUMN id RESTART WITH 24"

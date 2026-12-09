@@ -1,9 +1,5 @@
-# Запуск:   docker compose up -d --build
-# Зупинка:  docker compose down        (томи лишаються — дані зберігаються)
-# Скинути:  docker compose down -v     (видалити томи разом із даними)
 services:
   postgres:
-    # образ PostgreSQL 16 з розширенням pgvector (у postgres:16-alpine його немає)
     image: pgvector/pgvector:pg16
     container_name: moviestore-postgres
     environment:
@@ -42,8 +38,6 @@ services:
       SPRING_DATASOURCE_USERNAME: moviestore
       SPRING_DATASOURCE_PASSWORD: moviestore
       SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/moviestore
-      # профіль застосунку задається окремою змінною, щоб SPRING_PROFILES_ACTIVE з shell хоста не потрапив сюди
-      # випадково; напр. MOVIESTORE_PROFILES=sql-log docker compose up -d — показати SQL-запити в логах
       SPRING_PROFILES_ACTIVE: ${MOVIESTORE_PROFILES:-}
     ports:
       - "8080:8080"

@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-// вхідний DTO коментаря — без id, movieId (зі шляху) і createdAt (їх задає сервер)
 public record CommentRequest(
         @NotBlank(message = "автор обов'язковий") String author,
         @NotNull(message = "оцінка обов'язкова")

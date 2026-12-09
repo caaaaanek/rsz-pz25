@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-// під-ресурс фільму: коментарі живуть у MongoDB, фільм — у PostgreSQL
 @RestController
 @RequestMapping("/api/movies/{movieId}/comments")
 public class CommentController {

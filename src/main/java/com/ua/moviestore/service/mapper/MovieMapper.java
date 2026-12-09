@@ -31,6 +31,6 @@ public class MovieMapper {
         m.setDescription(r.description());
         m.setGenre(r.genre());
         m.setRating(r.rating());
-        return m;   // id не встановлюємо тут
+        return m;
     }
 }

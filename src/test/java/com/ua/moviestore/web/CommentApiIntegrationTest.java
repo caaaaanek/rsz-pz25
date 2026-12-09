@@ -27,7 +27,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// фільм — у PostgreSQL, коментарі — у MongoDB; обидва сховища справжні (Testcontainers)
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -79,7 +78,7 @@ class CommentApiIntegrationTest {
     void addThenList_newestFirst() throws Exception {
         long movieId = givenMovie("Фільм");
         givenComment(movieId, "Перший");
-        Thread.sleep(5);   // createdAt з точністю до мілісекунд — щоб порядок був однозначний
+        Thread.sleep(5);
         givenComment(movieId, "Другий");
 
         mockMvc.perform(get("/api/movies/" + movieId + "/comments"))

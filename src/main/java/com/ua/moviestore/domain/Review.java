@@ -31,8 +31,6 @@ public class Review {
     @Column(name = "movie_id", nullable = false)
     private Long movieId;
 
-    // зв'язок лише для читання (та сама колонка movie_id): записуємо через movieId,
-    // а фільм підвантажується ліниво — звідси N+1 у переліку, якщо не задати @EntityGraph
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "movie_id", insertable = false, updatable = false)
     private Movie movie;

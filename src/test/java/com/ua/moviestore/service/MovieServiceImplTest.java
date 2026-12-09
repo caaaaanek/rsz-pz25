@@ -169,7 +169,6 @@ class MovieServiceImplTest {
 
     @Test
     void findTopRated_sortByNonColumnProperty_throws() {
-        // запит до VIEW нативний: year зберігається в колонці release_year, тож сортувати за ним не можна
         Pageable pageable = PageRequest.of(0, 20, Sort.by("year"));
 
         assertThatThrownBy(() -> service.findTopRated(pageable))

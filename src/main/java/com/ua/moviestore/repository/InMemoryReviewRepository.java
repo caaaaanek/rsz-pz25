@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-// стара реалізація в пам'яті — лише під профілем inmemory, щоб не конфліктувати з JPA
 @Repository
 @Profile("inmemory")
 public class InMemoryReviewRepository implements ReviewRepository {
@@ -37,7 +36,6 @@ public class InMemoryReviewRepository implements ReviewRepository {
 
     @Override
     public Page<Review> findPage(Long movieId, Pageable pageable) {
-        // спрощено: сортування лише за id (Sort з Pageable тут не враховується)
         List<Review> all = storage.values().stream()
                 .filter(r -> movieId == null || movieId.equals(r.getMovieId()))
                 .sorted(Comparator.comparing(Review::getId))

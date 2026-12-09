@@ -9,8 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-// @EntityGraph(attributePaths = "movie") — підвантажити фільм ОДНИМ запитом із рецензіями (LEFT JOIN),
-// інакше маппер, читаючи movie.title кожної рецензії, робить ще по запиту на фільм (N+1)
 public interface ReviewJpaRepository extends JpaRepository<Review, Long> {
 
     @Override
@@ -24,7 +22,6 @@ public interface ReviewJpaRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = "movie")
     List<Review> findByMovieIdOrderById(Long movieId);
 
-    // похідний метод (derived query): Spring Data будує запит з імені — WHERE movie_id = ? + LIMIT/OFFSET + count
     @EntityGraph(attributePaths = "movie")
     Page<Review> findByMovieId(Long movieId, Pageable pageable);
 }

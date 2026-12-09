@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-// стара реалізація в пам'яті — лише під профілем inmemory, щоб не конфліктувати з JPA
 @Repository
 @Profile("inmemory")
 public class InMemoryMovieRepository implements MovieRepository {
@@ -37,7 +36,6 @@ public class InMemoryMovieRepository implements MovieRepository {
 
     @Override
     public Page<Movie> findPage(String genre, Double minRating, Pageable pageable) {
-        // спрощено: сортування лише за id (Sort з Pageable тут не враховується)
         List<Movie> all = storage.values().stream()
                 .filter(m -> genre == null || genre.equalsIgnoreCase(m.getGenre()))
                 .filter(m -> minRating == null || (m.getRating() != null && m.getRating() >= minRating))

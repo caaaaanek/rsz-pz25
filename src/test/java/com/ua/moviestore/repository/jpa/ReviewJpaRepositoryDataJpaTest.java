@@ -23,7 +23,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// generate_statistics — Hibernate рахує виконані SQL-запити: так перевіряємо N+1 без читання логів
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(PostgresContainerConfiguration.class)
@@ -57,7 +56,6 @@ class ReviewJpaRepositoryDataJpaTest {
         return em.persist(new Review(null, movie.getId(), null, "Автор", 8, title, "Текст", LocalDateTime.now()));
     }
 
-    // 5 фільмів по одній рецензії; контекст очищено, щоб фільми довелося читати з БД
     private void givenFiveMoviesWithOneReviewEach() {
         for (int i = 1; i <= 5; i++) {
             givenReview(givenMovie("Фільм " + i), "Рецензія " + i);
@@ -96,7 +94,6 @@ class ReviewJpaRepositoryDataJpaTest {
         em.flush();
         em.clear();
 
-        // рецензію видалила сама БД (FK ON DELETE CASCADE), а не Hibernate
         assertThat(reviews.findById(review.getId())).isEmpty();
     }
 
@@ -107,9 +104,8 @@ class ReviewJpaRepositoryDataJpaTest {
         List<Review> list = em.getEntityManager()
                 .createQuery("SELECT r FROM Review r ORDER BY r.id", Review.class)
                 .getResultList();
-        list.forEach(r -> r.getMovie().getTitle());   // так робить маппер, коли кладе movieTitle у картку
+        list.forEach(r -> r.getMovie().getTitle());
 
-        // 1 запит на рецензії + по одному на фільм кожної з 5 рецензій
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1 + 5);
     }
 
@@ -131,7 +127,6 @@ class ReviewJpaRepositoryDataJpaTest {
         Page<Review> page = reviews.findAll(PageRequest.of(0, 2, Sort.by("id")));
         page.forEach(r -> r.getMovie().getTitle());
 
-        // SELECT ... LEFT JOIN movies + SELECT count(*) для Page — і жодного запиту на кожен рядок
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
     }
 }

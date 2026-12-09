@@ -1,4 +1,3 @@
-# Таблиця reviews + зовнішній ключ на movies: при видаленні фільму його рецензії видаляє сама БД
 databaseChangeLog:
   - changeSet:
       id: 002-create-reviews

@@ -7,7 +7,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-// адаптер: реалізує наш CommentRepository поверх Spring Data MongoDB — сервіс про Mongo не знає
 @Repository
 public class MongoCommentRepositoryAdapter implements CommentRepository {
 

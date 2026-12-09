@@ -131,7 +131,7 @@ class ReviewServiceImplTest {
         assertThat(created.id()).isEqualTo(6L);
         assertThat(created.movieId()).isEqualTo(4L);
         assertThat(created.createdAt()).isAfterOrEqualTo(before).isBeforeOrEqualTo(LocalDateTime.now());
-        assertThat(created.createdAt().getNano() % 1_000).isZero();   // точність — мікросекунди, як у PostgreSQL
+        assertThat(created.createdAt().getNano() % 1_000).isZero();
     }
 
     @Test

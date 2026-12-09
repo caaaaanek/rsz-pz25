@@ -37,7 +37,6 @@ public class ReviewController {
         return reviewService.findAll(movieId);
     }
 
-    // ?movieId= (необов'язковий), ?page=, ?size=, ?sort=поле,asc|desc
     @GetMapping("/page")
     public PageDto<ReviewCardDto> page(@RequestParam(required = false) Long movieId, Pageable pageable) {
         return reviewService.findPage(movieId, pageable);
